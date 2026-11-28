@@ -22,7 +22,7 @@ export interface CrmContact {
   utmCampaign: string | null;
   country: string | null;
   projectName: string | null;
-  role: string | null;
+  projectRole: string | null;
   links: string | null;
   marketingConsent: boolean;
 }

@@ -34,11 +34,11 @@ Content-Type: application/json
 | `utmCampaign` | string | no        | Máx. 200 caracteres. Se recortan y colapsan los espacios.               |
 | `country`     | string | no        | País. Máx. 100 caracteres. Se recortan y colapsan los espacios.         |
 | `projectName` | string | no        | Nombre del proyecto, empresa, catálogo o evento. Máx. 200.              |
-| `role`        | string | no        | Rol de quien escribe. Máx. 120.                                         |
+| `projectRole` | string | no        | Rol de quien escribe en el proyecto (manager, socio…). Máx. 120.        |
 | `links`       | string | no        | Enlaces del proyecto, texto libre. Máx. 1000.                           |
-| `marketingConsent` | boolean | no   | Casilla opcional "recibir novedades". Sin enviar = `false`.             |
+| `marketingConsent` | boolean | no   | Casilla opcional "recibir novedades". Sin enviar = `false`. La API guarda con él la versión del texto (`2026-11-28`): "Quiero recibir novedades de Music Finance Pro por email y WhatsApp (opcional)." Si el sitio cambia ese texto, se coordina para subir la versión. |
 
-`country`, `projectName`, `role`, `links` y `marketingConsent` se agregaron
+`country`, `projectName`, `projectRole`, `links` y `marketingConsent` se agregaron
 el 2026-11-28 (aprobado por José y el cliente). Son opcionales en la API para
 no romper envíos anteriores, aunque el sitio exija país y proyecto.
 
@@ -57,7 +57,7 @@ no se mandan como `""` (un teléfono vacío no pasa la validación).
   "utmCampaign": "lanzamiento-2026",
   "country": "México",
   "projectName": "Sello Norte",
-  "role": "Socio",
+  "projectRole": "Socio",
   "links": "https://sellonorte.example",
   "marketingConsent": true
 }

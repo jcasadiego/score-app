@@ -519,7 +519,7 @@ export function LeadsScreen({
                 {openLead.country ?? <NoData />}
               </Descriptions.Item>
               <Descriptions.Item label="Rol">
-                {openLead.role ?? <NoData />}
+                {openLead.projectRole ?? <NoData />}
               </Descriptions.Item>
               <Descriptions.Item label="Enlaces">
                 {openLead.links ? (

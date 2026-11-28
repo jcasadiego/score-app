@@ -77,9 +77,10 @@ describe('LeadsService', () => {
         utmCampaign: undefined,
         country: undefined,
         projectName: undefined,
-        role: undefined,
+        projectRole: undefined,
         links: undefined,
         marketingConsent: false,
+        marketingConsentVersion: null,
       },
       select: { id: true, status: true },
     });

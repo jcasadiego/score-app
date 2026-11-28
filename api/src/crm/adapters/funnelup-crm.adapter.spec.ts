@@ -17,7 +17,7 @@ const CONTACT: CrmContact = {
   utmCampaign: 'lanzamiento',
   country: 'Colombia',
   projectName: 'Banda Sur',
-  role: null,
+  projectRole: null,
   links: 'https://open.spotify.com/artist/x',
   marketingConsent: true,
 };

@@ -9,7 +9,10 @@ import { CrmSyncService, leadSyncStatusWhere } from '../crm/crm-sync.service';
 import type { CrmSyncStatus } from '../crm/crm.types';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateLeadDto } from './dto/create-lead.dto';
+import {
+  CreateLeadDto,
+  MARKETING_CONSENT_VERSION,
+} from './dto/create-lead.dto';
 
 /**
  * Lo único que vuelve al sitio: ni los datos enviados ni si el email ya
@@ -37,7 +40,7 @@ const PANEL_SELECT = {
   utmCampaign: true,
   country: true,
   projectName: true,
-  role: true,
+  projectRole: true,
   links: true,
   marketingConsent: true,
   status: true,
@@ -90,9 +93,12 @@ export class LeadsService {
           utmCampaign: dto.utmCampaign,
           country: dto.country,
           projectName: dto.projectName,
-          role: dto.role,
+          projectRole: dto.projectRole,
           links: dto.links,
           marketingConsent: dto.marketingConsent ?? false,
+          marketingConsentVersion: dto.marketingConsent
+            ? MARKETING_CONSENT_VERSION
+            : null,
         },
         select: PUBLIC_SELECT,
       });

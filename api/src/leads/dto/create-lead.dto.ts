@@ -24,8 +24,15 @@ export const UTM_MAX = 200;
 /** Largos máximos del resto del formulario del sitio (2026-11-28). */
 export const COUNTRY_MAX = 100;
 export const PROJECT_NAME_MAX = 200;
-export const ROLE_MAX = 120;
+export const PROJECT_ROLE_MAX = 120;
 export const LINKS_MAX = 1000;
+
+/**
+ * Versión del texto de la casilla de novedades del sitio, que se guarda con
+ * el consentimiento: "Quiero recibir novedades de Music Finance Pro por email
+ * y WhatsApp (opcional)." Si cambia el texto, cambia la versión.
+ */
+export const MARKETING_CONSENT_VERSION = '2026-11-28';
 
 /**
  * Dígitos, espacios, guiones, paréntesis y un `+` inicial opcional, entre
@@ -102,12 +109,12 @@ export class CreateLeadDto {
   @MaxLength(PROJECT_NAME_MAX)
   projectName?: string;
 
-  @ApiPropertyOptional({ maxLength: ROLE_MAX, example: 'Manager' })
+  @ApiPropertyOptional({ maxLength: PROJECT_ROLE_MAX, example: 'Manager' })
   @IsOptional()
   @NormalizeText()
   @IsString()
-  @MaxLength(ROLE_MAX)
-  role?: string;
+  @MaxLength(PROJECT_ROLE_MAX)
+  projectRole?: string;
 
   /** Enlaces del proyecto (Spotify, YouTube, web), como texto libre. */
   @ApiPropertyOptional({

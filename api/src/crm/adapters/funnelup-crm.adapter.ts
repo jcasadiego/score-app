@@ -37,7 +37,7 @@ export const FUNNELUP_FIELDS = {
   utmCampaign: 'utm_campaign',
   country: 'pais_score',
   projectName: 'proyecto_score',
-  role: 'rol_score',
+  projectRole: 'rol_score',
   links: 'enlaces_score',
   marketingConsent: 'comunicaciones_score',
 } as const;
@@ -98,7 +98,7 @@ export class FunnelUpCrmAdapter implements CrmAdapter {
       [FUNNELUP_FIELDS.utmCampaign, contact.utmCampaign],
       [FUNNELUP_FIELDS.country, contact.country],
       [FUNNELUP_FIELDS.projectName, contact.projectName],
-      [FUNNELUP_FIELDS.role, contact.role],
+      [FUNNELUP_FIELDS.projectRole, contact.projectRole],
       [FUNNELUP_FIELDS.links, contact.links],
     ] as const) {
       if (value) customFields.push({ key: field, fieldValue: value });

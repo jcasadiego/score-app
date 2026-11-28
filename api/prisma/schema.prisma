@@ -209,28 +209,31 @@ enum LeadStatus {
 /// CLAUDE.md sección 7). `email` no es único a propósito: la misma
 /// persona puede precalificar más de una vez.
 model Lead {
-  id               String           @id @default(cuid())
-  name             String
-  email            String
-  phone            String?
-  family           DiagnosticFamily
-  utmSource        String?          @map("utm_source")
-  utmMedium        String?          @map("utm_medium")
-  utmCampaign      String?          @map("utm_campaign")
+  id                      String           @id @default(cuid())
+  name                    String
+  email                   String
+  phone                   String?
+  family                  DiagnosticFamily
+  utmSource               String?          @map("utm_source")
+  utmMedium               String?          @map("utm_medium")
+  utmCampaign             String?          @map("utm_campaign")
   /// Resto del formulario del sitio (2026-11-28). Opcionales en la base: los
   /// leads anteriores no los tienen.
-  country          String?          @db.VarChar(100)
-  projectName      String?          @map("project_name") @db.VarChar(200)
-  role             String?          @db.VarChar(120)
-  links            String?          @db.VarChar(1000)
+  country                 String?          @db.VarChar(100)
+  projectName             String?          @map("project_name") @db.VarChar(200)
+  projectRole             String?          @map("project_role") @db.VarChar(120)
+  links                   String?          @db.VarChar(1000)
   /// Aceptó recibir novedades por email y WhatsApp. Se registra junto al lead
   /// (`createdAt` es la fecha del consentimiento).
-  marketingConsent Boolean          @default(false) @map("marketing_consent")
-  status           LeadStatus       @default(NEW)
+  marketingConsent        Boolean          @default(false) @map("marketing_consent")
+  /// Versión del texto de la casilla que aceptó (`MARKETING_CONSENT_VERSION`).
+  /// Solo con consentimiento (CHECK en la migración).
+  marketingConsentVersion String?          @map("marketing_consent_version") @db.VarChar(20)
+  status                  LeadStatus       @default(NEW)
   /// Id del contacto en el CRM, guardado tras el primer envío exitoso (PF-80).
-  crmContactId     String?          @map("crm_contact_id") @db.VarChar(100)
-  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  crmContactId            String?          @map("crm_contact_id") @db.VarChar(100)
+  createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   diagnostic    Diagnostic?
   payments      Payment[]

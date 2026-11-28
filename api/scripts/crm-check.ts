@@ -151,7 +151,7 @@ async function main() {
     [FUNNELUP_FIELDS.utmCampaign, 'UTM Campaign'],
     [FUNNELUP_FIELDS.country, 'Pais SCORE'],
     [FUNNELUP_FIELDS.projectName, 'Proyecto SCORE'],
-    [FUNNELUP_FIELDS.role, 'Rol SCORE'],
+    [FUNNELUP_FIELDS.projectRole, 'Rol SCORE'],
     [FUNNELUP_FIELDS.links, 'Enlaces SCORE'],
   ] as const) {
     const field = byKey.get(key);

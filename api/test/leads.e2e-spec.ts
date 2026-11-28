@@ -127,7 +127,7 @@ describe('LeadsController (e2e)', () => {
         email: 'campos.e2e@example.com',
         country: '  Colombia ',
         projectName: 'Banda\nSur',
-        role: 'Manager',
+        projectRole: 'Manager',
         links: 'https://open.spotify.com/artist/x',
         marketingConsent: true,
       })
@@ -139,17 +139,19 @@ describe('LeadsController (e2e)', () => {
       select: {
         country: true,
         projectName: true,
-        role: true,
+        projectRole: true,
         links: true,
         marketingConsent: true,
+        marketingConsentVersion: true,
       },
     });
     expect(lead).toEqual({
       country: 'Colombia',
       projectName: 'Banda Sur',
-      role: 'Manager',
+      projectRole: 'Manager',
       links: 'https://open.spotify.com/artist/x',
       marketingConsent: true,
+      marketingConsentVersion: '2026-11-28',
     });
     const audit = await vi.waitFor(() =>
       prisma.auditLog

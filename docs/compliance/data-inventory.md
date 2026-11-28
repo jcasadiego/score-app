@@ -10,7 +10,7 @@ agregue un dato personal o un proveedor lo anota aquí en el mismo PR.
 
 | Dato | Titular | Dónde vive | Finalidad | Base legal | Conservación |
 |---|---|---|---|---|---|
-| Nombre, correo, teléfono (opcional), familia, UTM, país, nombre del proyecto, rol (opcional), enlaces (opcional) y si aceptó recibir novedades (`marketing_consent`; la fecha es la del lead) | Lead | `leads` | Contacto comercial tras la precalificación; el consentimiento decide si se le envían novedades | Por definir | Por definir |
+| Nombre, correo, familia y, opcionales, teléfono, UTM, país, nombre del proyecto, rol en el proyecto, enlaces y si aceptó recibir novedades (`marketing_consent` con la versión del texto; la fecha es la del lead) | Lead | `leads` | Contacto comercial tras la precalificación; el consentimiento decide si se le envían novedades | Consentimiento, para las novedades; el resto por definir | Por definir |
 | Id del contacto en el CRM y cada envío al CRM (tipo, estado, intentos, código de error y fechas; sin copia de los datos del lead ni la respuesta del proveedor) | Lead | `leads.crm_contact_id`, `crm_sync_events` | Sincronizar el estado del recorrido con el CRM (PF-80) | Por definir | Mismo plazo que el lead |
 | Nombre, correo, hash de contraseña y cuándo se definió, rol, estado | Equipo interno | `users` | Acceso al panel | Por definir | Por definir |
 | Quién creó y quién publicó cada versión del cuestionario | Equipo interno | `questionnaire_versions` | Trazabilidad de cambios al cuestionario | Por definir | Mientras exista la versión: una publicada no se borra |

@@ -179,17 +179,14 @@ describe('Versiones del cuestionario (e2e, base propia)', () => {
     it('ni siquiera con peticiones simultáneas', async () => {
       const responses = await Promise.all(
         Array.from({ length: 5 }, () =>
-          server()
-            .post(VERSIONS)
-            .set(as(approver))
-            .send({ family: 'PROFESSIONAL' }),
+          server().post(VERSIONS).set(as(approver)).send({ family: 'EVENT' }),
         ),
       );
       const statuses = responses.map((r) => r.status).sort();
       expect(statuses).toEqual([201, 409, 409, 409, 409]);
       expect(
         await prisma.questionnaireVersion.count({
-          where: { family: 'PROFESSIONAL', status: 'DRAFT' },
+          where: { family: 'EVENT', status: 'DRAFT' },
         }),
       ).toBe(1);
     });
@@ -575,7 +572,6 @@ describe('Versiones del cuestionario (e2e, base propia)', () => {
         'B2B',
         'CATALOG',
         'EVENT',
-        'PROFESSIONAL',
         'PROJECT',
       ]);
       for (const sample of samples) {

@@ -31,7 +31,9 @@ async function main() {
   }
   // Solo la lista local: la siembra corre al desplegar y no depende de la red.
   if (isCommonPassword(password)) {
-    throw new Error('ADMIN_PASSWORD es una contraseña común filtrada: elige otra');
+    throw new Error(
+      'ADMIN_PASSWORD es una contraseña común filtrada: elige otra',
+    );
   }
 
   const prisma = new PrismaClient({

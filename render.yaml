@@ -2,7 +2,7 @@
 #
 # Todo en instancias gratuitas, región Virginia (docs/infra/
 # investigacion-despliegue.md, secciones 1 y 9). PROD no se define aquí: va en
-# el workspace del cliente, con su propio despliegue (PF-74, PF-75).
+# otro workspace nuestro, con su propio despliegue (PF-74, PF-75).
 #
 # Ningún secreto vive en este archivo. Las variables con `sync: false` se
 # cargan a mano en el panel de Render al crear el Blueprint; las marcadas con

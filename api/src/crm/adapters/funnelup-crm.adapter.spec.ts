@@ -15,6 +15,11 @@ const CONTACT: CrmContact = {
   utmSource: 'instagram',
   utmMedium: null,
   utmCampaign: 'lanzamiento',
+  country: 'Colombia',
+  projectName: 'Banda Sur',
+  role: null,
+  links: 'https://open.spotify.com/artist/x',
+  marketingConsent: true,
 };
 const LEAD = { status: 'Lead', tags: ['score-lead'] };
 const TOKEN = 'pit-secreto-de-prueba';
@@ -89,8 +94,15 @@ describe('FunnelUpCrmAdapter', () => {
       customFields: [
         { key: 'estado_score', fieldValue: 'Lead' },
         { key: 'familia_score', fieldValue: 'Artista o proyecto' },
+        { key: 'comunicaciones_score', fieldValue: 'Sí' },
         { key: 'utm_source', fieldValue: 'instagram' },
         { key: 'utm_campaign', fieldValue: 'lanzamiento' },
+        { key: 'pais_score', fieldValue: 'Colombia' },
+        { key: 'proyecto_score', fieldValue: 'Banda Sur' },
+        {
+          key: 'enlaces_score',
+          fieldValue: 'https://open.spotify.com/artist/x',
+        },
       ],
     });
 
@@ -100,6 +112,14 @@ describe('FunnelUpCrmAdapter', () => {
     );
     expect(tags.init.method).toBe('POST');
     expect(tags.body).toEqual({ tags: ['score-lead'] });
+  });
+
+  it('sin consentimiento envía "No" en Comunicaciones SCORE', async () => {
+    await build().upsertContact({ ...CONTACT, marketingConsent: false }, LEAD);
+    expect(call(0).body.customFields).toContainEqual({
+      key: 'comunicaciones_score',
+      fieldValue: 'No',
+    });
   });
 
   it('sin teléfono ni apellido no los envía', async () => {

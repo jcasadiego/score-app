@@ -75,6 +75,11 @@ describe('LeadsService', () => {
         utmSource: 'instagram',
         utmMedium: undefined,
         utmCampaign: undefined,
+        country: undefined,
+        projectName: undefined,
+        role: undefined,
+        links: undefined,
+        marketingConsent: false,
       },
       select: { id: true, status: true },
     });

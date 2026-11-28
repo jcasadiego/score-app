@@ -15,6 +15,7 @@ import {
   FUNNELUP_BASE_URL,
   FUNNELUP_FIELDS,
   FUNNELUP_TIMEOUT_MS,
+  MARKETING_CONSENT_OPTIONS,
 } from '../src/crm/adapters/funnelup-crm.adapter';
 import { CRM_STATUS_BY_EVENT } from '../src/crm/crm.types';
 import { FAMILY_LABEL } from '../src/mail/templates/emails';
@@ -139,16 +140,25 @@ async function main() {
     'Familia SCORE',
     Object.values(FAMILY_LABEL),
   );
+  expectOptions(
+    FUNNELUP_FIELDS.marketingConsent,
+    'Comunicaciones SCORE',
+    Object.values(MARKETING_CONSENT_OPTIONS),
+  );
   for (const [key, label] of [
     [FUNNELUP_FIELDS.utmSource, 'UTM Source'],
     [FUNNELUP_FIELDS.utmMedium, 'UTM Medium'],
     [FUNNELUP_FIELDS.utmCampaign, 'UTM Campaign'],
+    [FUNNELUP_FIELDS.country, 'Pais SCORE'],
+    [FUNNELUP_FIELDS.projectName, 'Proyecto SCORE'],
+    [FUNNELUP_FIELDS.role, 'Rol SCORE'],
+    [FUNNELUP_FIELDS.links, 'Enlaces SCORE'],
   ] as const) {
     const field = byKey.get(key);
     if (check(!!field, `Campo "${label}" (${key})`)) {
       check(
-        field!.dataType === 'TEXT',
-        `  Texto de una línea (tipo ${field!.dataType})`,
+        field!.dataType === 'TEXT' || field!.dataType === 'LARGE_TEXT',
+        `  Texto (tipo ${field!.dataType})`,
       );
     }
   }

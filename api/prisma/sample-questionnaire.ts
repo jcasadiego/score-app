@@ -9,7 +9,7 @@ import type { PrismaClient } from '../generated/prisma/client';
  */
 
 type SampleType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'FREE_TEXT';
-type SampleFamily = 'PROJECT' | 'B2B' | 'PROFESSIONAL' | 'CATALOG' | 'EVENT';
+type SampleFamily = 'PROJECT' | 'B2B' | 'CATALOG' | 'EVENT';
 
 export interface SampleQuestion {
   code: string;
@@ -139,7 +139,8 @@ export const SAMPLE_QUESTIONNAIRE: Record<SampleFamily, SampleQuestion[]> = {
       code: 'client_concentration',
       text: '¿Qué parte de tus ingresos viene de tus 3 clientes más grandes?',
       type: 'SINGLE_CHOICE',
-      helpText: 'Ejemplo: si 3 artistas generan la mitad de la facturación, es 50 %.',
+      helpText:
+        'Ejemplo: si 3 artistas generan la mitad de la facturación, es 50 %.',
       required: true,
       options: [
         ['under_25', 'Menos del 25 %'],
@@ -182,78 +183,6 @@ export const SAMPLE_QUESTIONNAIRE: Record<SampleFamily, SampleQuestion[]> = {
       maxLength: 1000,
     },
   ],
-  PROFESSIONAL: [
-    {
-      code: 'main_role',
-      text: '¿Cuál es tu rol principal en la música?',
-      type: 'SINGLE_CHOICE',
-      helpText: 'El que más ingresos te deja, aunque hagas varios.',
-      required: true,
-      options: [
-        ['artist', 'Artista'],
-        ['producer', 'Productor'],
-        ['mix_engineer', 'Ingeniero de mezcla o máster'],
-        ['session_musician', 'Músico de sesión'],
-        ['composer', 'Compositor'],
-      ],
-    },
-    {
-      code: 'income_sources',
-      text: '¿De dónde vienen tus ingresos como profesional?',
-      type: 'MULTIPLE_CHOICE',
-      helpText: 'Marca todas las fuentes de los últimos 12 meses.',
-      required: true,
-      options: [
-        ['live_shows', 'Conciertos'],
-        ['streaming', 'Streaming'],
-        ['sync', 'Sincronización'],
-        ['teaching', 'Clases'],
-        ['session_work', 'Sesiones de grabación'],
-        ['merch', 'Merch'],
-      ],
-    },
-    {
-      code: 'income_stability',
-      text: '¿Qué tan estables son tus ingresos de un mes a otro?',
-      type: 'SINGLE_CHOICE',
-      helpText: 'Muy variable: hay meses con el doble o con la mitad de lo usual.',
-      required: true,
-      options: [
-        ['stable', 'Estables'],
-        ['variable', 'Algo variables'],
-        ['very_variable', 'Muy variables'],
-      ],
-    },
-    {
-      code: 'separates_finances',
-      text: '¿Separas tus finanzas personales de las profesionales?',
-      type: 'SINGLE_CHOICE',
-      helpText: 'Ejemplo: una cuenta bancaria solo para cobros y gastos de la música.',
-      required: true,
-      options: YES_PARTIAL_NO,
-    },
-    {
-      code: 'emergency_fund',
-      text: '¿Cuántos meses de gastos podrías cubrir sin ingresos?',
-      type: 'SINGLE_CHOICE',
-      helpText: 'Cuenta solo ahorros disponibles, no créditos.',
-      required: false,
-      options: [
-        ['none', 'Ninguno'],
-        ['under_3_months', 'Menos de 3'],
-        ['from_3_to_6_months', 'De 3 a 6'],
-        ['over_6_months', 'Más de 6'],
-      ],
-    },
-    {
-      code: 'financial_goal',
-      text: '¿Cuál es tu principal meta financiera para los próximos 12 meses?',
-      type: 'FREE_TEXT',
-      helpText: 'Ejemplo: "comprar equipo propio para dejar de alquilar estudio".',
-      required: true,
-      maxLength: 500,
-    },
-  ],
   CATALOG: [
     {
       code: 'catalog_rights',
@@ -284,7 +213,8 @@ export const SAMPLE_QUESTIONNAIRE: Record<SampleFamily, SampleQuestion[]> = {
       code: 'royalty_tracking',
       text: '¿Cómo controlas las regalías que genera el catálogo?',
       type: 'SINGLE_CHOICE',
-      helpText: 'Software especializado: un programa hecho para gestionar regalías.',
+      helpText:
+        'Software especializado: un programa hecho para gestionar regalías.',
       required: true,
       options: [
         ['platform_reports', 'Con los reportes de cada plataforma'],
@@ -391,7 +321,8 @@ export const SAMPLE_QUESTIONNAIRE: Record<SampleFamily, SampleQuestion[]> = {
       code: 'event_challenge',
       text: '¿Cuál es el mayor reto financiero del evento?',
       type: 'FREE_TEXT',
-      helpText: 'Ejemplo: "cubrir los anticipos a los artistas antes de vender entradas".',
+      helpText:
+        'Ejemplo: "cubrir los anticipos a los artistas antes de vender entradas".',
       required: true,
       maxLength: 500,
     },
@@ -431,11 +362,15 @@ export async function seedSampleQuestionnaire(
       }),
     ]);
     if (sample) {
-      console.log(`Cuestionario de prueba ${family}: ya existe (v${sample.versionNumber})`);
+      console.log(
+        `Cuestionario de prueba ${family}: ya existe (v${sample.versionNumber})`,
+      );
       continue;
     }
     if (draft) {
-      console.warn(`Cuestionario de prueba ${family}: omitido, hay un borrador abierto`);
+      console.warn(
+        `Cuestionario de prueba ${family}: omitido, hay un borrador abierto`,
+      );
       continue;
     }
 
@@ -497,6 +432,8 @@ export async function seedSampleQuestionnaire(
       });
       return created;
     });
-    console.log(`Cuestionario de prueba ${family}: publicado como v${version.versionNumber}`);
+    console.log(
+      `Cuestionario de prueba ${family}: publicado como v${version.versionNumber}`,
+    );
   }
 }

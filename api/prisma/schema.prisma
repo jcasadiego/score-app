@@ -187,7 +187,6 @@ model PasswordResetToken {
 enum DiagnosticFamily {
   PROJECT
   B2B
-  PROFESSIONAL
   CATALOG
   EVENT
 

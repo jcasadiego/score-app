@@ -5,7 +5,6 @@
 export const FAMILIES = [
   "PROJECT",
   "B2B",
-  "PROFESSIONAL",
   "CATALOG",
   "EVENT",
 ] as const;
@@ -17,7 +16,6 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const FAMILY_LABELS: Record<DiagnosticFamily, string> = {
   PROJECT: "Artista o proyecto",
   B2B: "Empresa",
-  PROFESSIONAL: "Profesional",
   CATALOG: "Catálogo",
   EVENT: "Evento",
 };

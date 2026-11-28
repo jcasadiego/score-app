@@ -753,7 +753,7 @@ En QA y PROD la API no se conecta como dueña del esquema:
 
 - La detección de contradicciones. El contenido oficial del cuestionario
   depende de la especificación de las 4 familias (Proyecto, B2B,
-  Profesional, Catálogo), que todavía no existe.
+  Catálogo, Evento), que todavía no existe.
 - El motor de cálculo real detrás de `ScoringEnginePort`.
 - Aislamiento de datos por caso a nivel de Postgres (RLS): la convención
   acordada es que toda tabla de dominio nueva lleve una columna

@@ -59,7 +59,7 @@ Y qué campos pide el formulario viejo, para ver si alguno no existe en el nuevo
 | (completar) | | |
 
 El formulario nuevo pide nombre, correo, teléfono (opcional) y familia
-(Artista o proyecto, Empresa, Profesional, Catálogo o Evento), y toma los UTM
+(Artista o proyecto, Empresa, Catálogo o Evento), y toma los UTM
 de la dirección por la que llegó el visitante. Un campo del formulario viejo
 que no esté en el nuevo se pierde; si hace falta, se pide como cambio aparte.
 

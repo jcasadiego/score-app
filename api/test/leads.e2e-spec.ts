@@ -125,6 +125,74 @@ describe('LeadsController (e2e)', () => {
     expect(JSON.stringify(auditEntry.data)).not.toContain(VALID.email);
   });
 
+  it('guarda el resto del formulario y el consentimiento, sin llevarlos a la bitácora', async () => {
+    const response = await request(app.getHttpServer())
+      .post(PATH)
+      .send({
+        ...VALID,
+        email: 'campos.e2e@example.com',
+        country: '  Colombia ',
+        projectName: 'Banda\nSur',
+        projectRole: 'Manager',
+        links: 'https://open.spotify.com/artist/x',
+        marketingConsent: true,
+      })
+      .expect(201);
+    createdIds.push(response.body.id);
+
+    const lead = await prisma.lead.findUniqueOrThrow({
+      where: { id: response.body.id },
+      select: {
+        country: true,
+        projectName: true,
+        projectRole: true,
+        links: true,
+        marketingConsent: true,
+        marketingConsentVersion: true,
+      },
+    });
+    expect(lead).toEqual({
+      country: 'Colombia',
+      projectName: 'Banda Sur',
+      projectRole: 'Manager',
+      links: 'https://open.spotify.com/artist/x',
+      marketingConsent: true,
+      marketingConsentVersion: '2026-11-28',
+    });
+    const audit = await vi.waitFor(() =>
+      prisma.auditLog
+        .findFirst({
+          where: { action: 'LEAD_CREATED', entityId: response.body.id },
+        })
+        .then((r) => r ?? Promise.reject(new Error('sin registro aún'))),
+    );
+    expect(audit.data).toEqual({ body: { family: 'CATALOG' } });
+  });
+
+  it('sin la casilla de novedades, el consentimiento queda en false', async () => {
+    const response = await request(app.getHttpServer())
+      .post(PATH)
+      .send({ ...VALID, email: 'sin-consentimiento.e2e@example.com' })
+      .expect(201);
+    createdIds.push(response.body.id);
+    const lead = await prisma.lead.findUniqueOrThrow({
+      where: { id: response.body.id },
+      select: { marketingConsent: true },
+    });
+    expect(lead.marketingConsent).toBe(false);
+  });
+
+  it('rechaza un consentimiento que no es booleano y un país demasiado largo', async () => {
+    await request(app.getHttpServer())
+      .post(PATH)
+      .send({ ...VALID, marketingConsent: 'sí' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post(PATH)
+      .send({ ...VALID, country: 'x'.repeat(101) })
+      .expect(400);
+  });
+
   it('guarda los UTM sin saltos de línea ni espacios repetidos', async () => {
     const response = await request(app.getHttpServer())
       .post(PATH)

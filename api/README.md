@@ -676,7 +676,8 @@ En QA y PROD la API no se conecta como dueña del esquema:
     (fuentes: `marketplace.gohighlevel.com/docs`, contactos, etiquetas y
     límites). Crea o actualiza el contacto por correo (`POST
     /contacts/upsert`) y escribe los campos `estado_score`, `familia_score` y
-    `utm_*` por su clave, sin el prefijo `contact.` (con él la API los ignora
+    `utm_*`, más `pais_score`, `proyecto_score`, `rol_score`, `enlaces_score`
+    y `comunicaciones_score` (Sí/No), por su clave, sin el prefijo `contact.` (con él la API los ignora
     sin error); un cambio de estado solo toca "Estado SCORE" (`PUT
     /contacts/:id`, que deja los demás campos como están). Las etiquetas van
     por `POST /contacts/:id/tags`, que suma sin borrar: el arreglo `tags` del
@@ -687,7 +688,7 @@ En QA y PROD la API no se conecta como dueña del esquema:
     `CRM_FUNNELUP_TOKEN`, `CRM_FUNNELUP_LOCATION_ID` y `CRM_EXTRA_TAG`
     (`score-qa` en QA).
   - **Prueba de conexión:** `pnpm crm:check` comprueba, solo con lecturas,
-    token, subcuenta, los cinco campos con su tipo y opciones, y que el token
+    token, subcuenta, los diez campos con su tipo y opciones, y que el token
     no lea calendarios ni usuarios. No imprime el token ni crea contactos.
 - `src/security-alerts/` — alertas de seguridad (PF-55). Cada
   `SECURITY_ALERT_INTERVAL_MS` (60 s; 0 la apaga) cuenta en `audit_logs` las
@@ -763,7 +764,7 @@ En QA y PROD la API no se conecta como dueña del esquema:
 
 - La detección de contradicciones. El contenido oficial del cuestionario
   depende de la especificación de las 4 familias (Proyecto, B2B,
-  Profesional, Catálogo), que todavía no existe.
+  Catálogo, Evento), que todavía no existe.
 - El motor de cálculo real detrás de `ScoringEnginePort`.
 - Aislamiento de datos por caso a nivel de Postgres (RLS): la convención
   acordada es que toda tabla de dominio nueva lleve una columna

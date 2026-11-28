@@ -8,8 +8,9 @@ export const CRM_PROVIDERS = ['simulated', 'funnelup'] as const;
 export type CrmProviderName = (typeof CRM_PROVIDERS)[number];
 
 /**
- * Lo único que sale de SCORE hacia el CRM: contacto, familia y origen de
- * campaña. Nunca respuestas, resultados, puntajes, el informe ni su enlace.
+ * Lo único que sale de SCORE hacia el CRM: contacto, familia, origen de
+ * campaña y lo demás que el lead escribió en el formulario del sitio. Nunca
+ * respuestas, resultados, puntajes, el informe ni su enlace.
  */
 export interface CrmContact {
   name: string;
@@ -19,6 +20,11 @@ export interface CrmContact {
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
+  country: string | null;
+  projectName: string | null;
+  projectRole: string | null;
+  links: string | null;
+  marketingConsent: boolean;
 }
 
 /** El estado SCORE del contacto: el valor del campo y las etiquetas a sumar. */

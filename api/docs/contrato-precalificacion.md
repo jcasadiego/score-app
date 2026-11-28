@@ -28,10 +28,19 @@ Content-Type: application/json
 | `name`        | string | sí        | 2–120 caracteres. Se recortan y colapsan los espacios.                  |
 | `email`       | string | sí        | Email válido, máx. 254. Se guarda recortado y en minúsculas.            |
 | `phone`       | string | no        | 7–20 caracteres: dígitos, espacios, `-`, `(`, `)` y `+` inicial.        |
-| `family`      | string | sí        | Uno de `PROJECT`, `B2B`, `PROFESSIONAL`, `CATALOG`, `EVENT`.            |
+| `family`      | string | sí        | Uno de `PROJECT`, `B2B`, `CATALOG`, `EVENT`.                            |
 | `utmSource`   | string | no        | Máx. 200 caracteres. Se recortan y colapsan los espacios.               |
 | `utmMedium`   | string | no        | Máx. 200 caracteres. Se recortan y colapsan los espacios.               |
 | `utmCampaign` | string | no        | Máx. 200 caracteres. Se recortan y colapsan los espacios.               |
+| `country`     | string | no        | País. Máx. 100 caracteres. Se recortan y colapsan los espacios.         |
+| `projectName` | string | no        | Nombre del proyecto, empresa, catálogo o evento. Máx. 200.              |
+| `projectRole` | string | no        | Rol de quien escribe en el proyecto (manager, socio…). Máx. 120.        |
+| `links`       | string | no        | Enlaces del proyecto, texto libre. Máx. 1000.                           |
+| `marketingConsent` | boolean | no   | Casilla opcional "recibir novedades". Sin enviar = `false`. La API guarda con él la versión del texto (`2026-11-28`): "Quiero recibir novedades de Music Finance Pro por email y WhatsApp (opcional)." Si el sitio cambia ese texto, se coordina para subir la versión. |
+
+`country`, `projectName`, `projectRole`, `links` y `marketingConsent` se agregaron
+el 2026-11-28 (aprobado por José y el cliente). Son opcionales en la API para
+no romper envíos anteriores, aunque el sitio exija país y proyecto.
 
 No se aceptan campos fuera de esta lista: si llega uno de más, la
 respuesta es 400. Los campos opcionales que no tengan valor se **omiten**;
@@ -45,7 +54,12 @@ no se mandan como `""` (un teléfono vacío no pasa la validación).
   "family": "B2B",
   "utmSource": "instagram",
   "utmMedium": "social",
-  "utmCampaign": "lanzamiento-2026"
+  "utmCampaign": "lanzamiento-2026",
+  "country": "México",
+  "projectName": "Sello Norte",
+  "projectRole": "Socio",
+  "links": "https://sellonorte.example",
+  "marketingConsent": true
 }
 ```
 

@@ -19,7 +19,6 @@ export interface NewLeadNotification {
 
 export interface LeadReceivedNotification {
   id: string;
-  name: string;
   email: string;
 }
 
@@ -93,11 +92,10 @@ export class NotificationsService {
   notifyLeadReceived(lead: LeadReceivedNotification): void {
     const run = async () => {
       if (!(await this.withinLeadReceivedBudget(lead))) return;
-      await this.mail.sendLeadReceived(
-        lead.email,
-        { name: lead.name },
-        { entity: 'Lead', entityId: lead.id },
-      );
+      await this.mail.sendLeadReceived(lead.email, {
+        entity: 'Lead',
+        entityId: lead.id,
+      });
     };
     void run().catch((error: unknown) =>
       this.logger.error(
@@ -192,7 +190,7 @@ export class NotificationsService {
     let perRecipient: number;
     let global: number;
     try {
-      // La clave se guarda como hash (NoticeBudgetService): sin el correo.
+      // La clave se guarda como HMAC (NoticeBudgetService): sin el correo.
       perRecipient = await this.budget.consume(`LEAD_RECEIVED:${lead.email}`);
       if (perRecipient > 1) {
         await this.mail.recordSuppressed(

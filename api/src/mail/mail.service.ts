@@ -22,7 +22,6 @@ import {
   securityAlertEmail,
   SecurityNoticeData,
   securityNoticeEmail,
-  LeadReceivedData,
   leadReceivedEmail,
 } from './templates/emails';
 import { RenderedEmail } from './templates/base-template';
@@ -177,15 +176,11 @@ export class MailService {
   }
 
   /** Confirmación al lead de que llegó su solicitud (formulario del sitio). */
-  sendLeadReceived(
-    to: string,
-    data: LeadReceivedData,
-    context?: MailContext,
-  ): Promise<SendResult> {
+  sendLeadReceived(to: string, context?: MailContext): Promise<SendResult> {
     return this.send(
       'LEAD_RECEIVED',
       to,
-      leadReceivedEmail(data, this.brand()),
+      leadReceivedEmail(this.brand()),
       context,
     );
   }

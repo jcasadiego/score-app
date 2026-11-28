@@ -8,7 +8,7 @@ vi.hoisted(() => {
   process.env.TRUST_PROXY_HOPS = '1';
 });
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -185,7 +185,7 @@ describe('Contador del cupo en Postgres (e2e)', () => {
 
   afterAll(async () => {
     const keys = [notice, `${notice}-paralelo`, `${notice}-ventana`].map(
-      (name) => createHash('sha256').update(name).digest('hex'),
+      (name) => app.get(NoticeBudgetService).keyFor(name),
     );
     await prisma.throttleCounter.deleteMany({
       where: { throttler: NOTICE_BUDGET_THROTTLER, key: { in: keys } },

@@ -57,6 +57,10 @@ no se mandan como `""` (un teléfono vacío no pasa la validación).
 { "id": "cmvvrjrnl0000pbu0f2n0vkol", "status": "NEW" }
 ```
 
+Además, SCORE le envía al correo del lead una confirmación de que recibió su
+solicitud, con un texto fijo, una sola vez por dirección cada 24 h y con un
+cupo diario: el sitio no debe prometer que siempre llega.
+
 No se devuelven los datos enviados, y la respuesta es la misma aunque el
 email ya haya precalificado antes. El `id` es el que usarán después
 Pagos y Diagnóstico.

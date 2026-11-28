@@ -206,19 +206,14 @@ describe('NotificationsService', () => {
   });
 
   describe('confirmación al lead', () => {
-    const RECEIVED = {
-      id: 'lead-1',
-      name: 'Ana Pérez',
-      email: 'ana@example.com',
-    };
+    const RECEIVED = { id: 'lead-1', email: 'ana@example.com' };
     const CONTEXT = { entity: 'Lead', entityId: 'lead-1' };
 
-    it('le escribe al lead con su nombre', async () => {
+    it('le escribe al lead', async () => {
       service.notifyLeadReceived(RECEIVED);
       await vi.waitFor(() =>
         expect(mail.sendLeadReceived).toHaveBeenCalledWith(
           'ana@example.com',
-          { name: 'Ana Pérez' },
           CONTEXT,
         ),
       );

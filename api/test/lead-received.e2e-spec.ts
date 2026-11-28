@@ -69,8 +69,8 @@ describe('Confirmación al lead (e2e)', () => {
     expect(sent[0].to).toBe(email);
     expect(sent[0].subject).toBe('Recibimos tu solicitud de SCORE');
     expect(sent[0].text).toContain('Hemos recibido tu información');
-    // El nombre es texto del formulario público: va escapado en el HTML.
-    expect(sent[0].html).not.toContain('<b>Pérez</b>');
+    // Nada escrito en el formulario público va en el correo.
+    expect(sent[0].html + sent[0].text).not.toContain('Pérez');
 
     const log = await vi.waitFor(() =>
       prisma.auditLog

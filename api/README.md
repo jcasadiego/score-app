@@ -744,7 +744,9 @@ En QA y PROD la API no se conecta como dueña del esquema:
     **20 por día** (`LEAD_RECEIVED_DAILY_LIMIT`; 0 la apaga). Con los 60 avisos
     al equipo quedan unos 20 correos de Resend para los críticos: si crecen
     los leads, subir el plan de Resend antes que el cupo. Si el contador
-    falla, no se envía. El texto es provisional (`leadReceivedEmail`): el
+    falla, no se envía. El texto es fijo y no lleva nada escrito en el
+    formulario (ni el nombre), para que no sirva para suplantar a MFP ante
+    terceros. Es provisional (`leadReceivedEmail`): el
     cliente lo completará con los pasos que siguen.
   - Ventana fija de 24 horas desde el primer aviso, contada en
     `throttle_counters` (`NoticeBudgetService`, throttler `notice-budget`), así

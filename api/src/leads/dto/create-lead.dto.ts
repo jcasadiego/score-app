@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsOptional,
@@ -19,6 +20,19 @@ import { NormalizeText, Trim } from '../../users/dto/normalize-text';
  * agreguen líneas al texto plano de los avisos al equipo.
  */
 export const UTM_MAX = 200;
+
+/** Largos máximos del resto del formulario del sitio (2026-11-28). */
+export const COUNTRY_MAX = 100;
+export const PROJECT_NAME_MAX = 200;
+export const PROJECT_ROLE_MAX = 120;
+export const LINKS_MAX = 1000;
+
+/**
+ * Versión del texto de la casilla de novedades del sitio, que se guarda con
+ * el consentimiento: "Quiero recibir novedades de Music Finance Pro por email
+ * y WhatsApp (opcional)." Si cambia el texto, cambia la versión.
+ */
+export const MARKETING_CONSENT_VERSION = '2026-11-28';
 
 /**
  * Dígitos, espacios, guiones, paréntesis y un `+` inicial opcional, entre
@@ -79,4 +93,43 @@ export class CreateLeadDto {
   @IsString()
   @MaxLength(UTM_MAX)
   utmCampaign?: string;
+
+  @ApiPropertyOptional({ maxLength: COUNTRY_MAX, example: 'Colombia' })
+  @IsOptional()
+  @NormalizeText()
+  @IsString()
+  @MaxLength(COUNTRY_MAX)
+  country?: string;
+
+  /** Nombre del proyecto, empresa, catálogo o evento. */
+  @ApiPropertyOptional({ maxLength: PROJECT_NAME_MAX, example: 'Banda Sur' })
+  @IsOptional()
+  @NormalizeText()
+  @IsString()
+  @MaxLength(PROJECT_NAME_MAX)
+  projectName?: string;
+
+  @ApiPropertyOptional({ maxLength: PROJECT_ROLE_MAX, example: 'Manager' })
+  @IsOptional()
+  @NormalizeText()
+  @IsString()
+  @MaxLength(PROJECT_ROLE_MAX)
+  projectRole?: string;
+
+  /** Enlaces del proyecto (Spotify, YouTube, web), como texto libre. */
+  @ApiPropertyOptional({
+    maxLength: LINKS_MAX,
+    example: 'https://open.spotify.com/artist/x',
+  })
+  @IsOptional()
+  @NormalizeText()
+  @IsString()
+  @MaxLength(LINKS_MAX)
+  links?: string;
+
+  /** Aceptó recibir novedades por email y WhatsApp (casilla opcional). */
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  marketingConsent?: boolean;
 }

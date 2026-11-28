@@ -35,7 +35,15 @@ export const FUNNELUP_FIELDS = {
   utmSource: 'utm_source',
   utmMedium: 'utm_medium',
   utmCampaign: 'utm_campaign',
+  country: 'pais_score',
+  projectName: 'proyecto_score',
+  projectRole: 'rol_score',
+  links: 'enlaces_score',
+  marketingConsent: 'comunicaciones_score',
 } as const;
+
+/** Opciones del campo "Comunicaciones SCORE". */
+export const MARKETING_CONSENT_OPTIONS = { yes: 'Sí', no: 'No' } as const;
 
 export interface FunnelUpOptions {
   token: string;
@@ -76,12 +84,22 @@ export class FunnelUpCrmAdapter implements CrmAdapter {
     const customFields: CustomFieldValue[] = [
       { key: FUNNELUP_FIELDS.status, fieldValue: update.status },
       { key: FUNNELUP_FIELDS.family, fieldValue: FAMILY_LABEL[contact.family] },
+      {
+        key: FUNNELUP_FIELDS.marketingConsent,
+        fieldValue: contact.marketingConsent
+          ? MARKETING_CONSENT_OPTIONS.yes
+          : MARKETING_CONSENT_OPTIONS.no,
+      },
     ];
-    // Un UTM vacío no borra el que ya tenga el contacto.
+    // Un campo vacío no borra lo que ya tenga el contacto.
     for (const [field, value] of [
       [FUNNELUP_FIELDS.utmSource, contact.utmSource],
       [FUNNELUP_FIELDS.utmMedium, contact.utmMedium],
       [FUNNELUP_FIELDS.utmCampaign, contact.utmCampaign],
+      [FUNNELUP_FIELDS.country, contact.country],
+      [FUNNELUP_FIELDS.projectName, contact.projectName],
+      [FUNNELUP_FIELDS.projectRole, contact.projectRole],
+      [FUNNELUP_FIELDS.links, contact.links],
     ] as const) {
       if (value) customFields.push({ key: field, fieldValue: value });
     }

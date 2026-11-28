@@ -213,6 +213,11 @@ export class CrmSyncService implements OnModuleDestroy {
         utmSource: true,
         utmMedium: true,
         utmCampaign: true,
+        country: true,
+        projectName: true,
+        projectRole: true,
+        links: true,
+        marketingConsent: true,
         crmContactId: true,
       },
     });

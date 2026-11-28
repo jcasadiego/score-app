@@ -512,6 +512,27 @@ export function LeadsScreen({
               <Descriptions.Item label="Familia">
                 {FAMILY_LABELS[openLead.family]}
               </Descriptions.Item>
+              <Descriptions.Item label="Proyecto, empresa o evento">
+                {openLead.projectName ?? <NoData />}
+              </Descriptions.Item>
+              <Descriptions.Item label="País">
+                {openLead.country ?? <NoData />}
+              </Descriptions.Item>
+              <Descriptions.Item label="Rol">
+                {openLead.projectRole ?? <NoData />}
+              </Descriptions.Item>
+              <Descriptions.Item label="Enlaces">
+                {openLead.links ? (
+                  <Typography.Text style={{ overflowWrap: "anywhere" }}>
+                    {openLead.links}
+                  </Typography.Text>
+                ) : (
+                  <NoData />
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="Acepta recibir novedades">
+                {openLead.marketingConsent ? "Sí" : "No"}
+              </Descriptions.Item>
               <Descriptions.Item label="Fuente (utm_source)">
                 {openLead.utmSource ?? <NoData />}
               </Descriptions.Item>

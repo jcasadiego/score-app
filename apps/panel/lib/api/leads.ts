@@ -12,6 +12,11 @@ export interface Lead {
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
+  country: string | null;
+  projectName: string | null;
+  projectRole: string | null;
+  links: string | null;
+  marketingConsent: boolean;
   status: LeadStatus;
   /** El diagnóstico del lead, si ya se generó (uno por lead). */
   diagnostic: { id: string } | null;

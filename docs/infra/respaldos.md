@@ -9,7 +9,7 @@ sección. Datos de los proveedores: `investigacion-despliegue.md`, sección 4.4.
 
 | Qué | Dónde vive | Respaldo |
 |---|---|---|
-| Base de datos: leads, diagnósticos, respuestas, informes, usuarios, `audit_logs` | Render Postgres (PROD, workspace del cliente) | Tendrá restauración a un punto en el tiempo (PITR) de Render, de 7 días con el plan Pro previsto (PF-74) |
+| Base de datos: leads, diagnósticos, respuestas, informes, usuarios, `audit_logs` | Render Postgres (PROD, workspace Hobby nuestro, PF-74) | Restauración a un punto en el tiempo (PITR) de Render, de 3 días en Hobby. Además, copia diaria cifrada fuera de Render, 30 días (PF-94) |
 | Audio de las respuestas por voz | Bucket de R2 | **Sin respaldo:** si se borra, se pierde. La regla de ciclo de vida de 365 días es un borrado, no una copia (PF-90) |
 | `MFA_ENCRYPTION_KEY` | Variable de la API | Respaldo fuera de Render, en el lugar que acuerde José (PF-74, `rotacion-secretos.md`). Sin ella, un respaldo de la base restaura los usuarios, pero nadie puede usar su MFA |
 | Resto de los secretos | Variables de Render | No se respaldan: se generan de nuevo (`rotacion-secretos.md`) |
@@ -17,19 +17,22 @@ sección. Datos de los proveedores: `investigacion-despliegue.md`, sección 4.4.
 
 **Los respaldos contienen datos personales y la bitácora:** se tratan igual que
 la base.
-- Solo los restauran los miembros nominales del workspace del cliente, con 2FA.
+- Solo los restaura la cuenta dueña del workspace de PROD, con 2FA.
 - Lo borrado en la base, incluido lo borrado por plazo o a pedido del titular
-  (PF-49), sigue en el PITR hasta 7 días: es el plazo máximo de los respaldos.
-- Una copia de PROD nunca sale del workspace del cliente, y nunca va a QA ni a
-  GitHub. Hasta que haya un procedimiento de anonimización que corra dentro de
-  ese workspace, no se usan datos de PROD para pruebas.
+  (PF-49), sigue en el PITR hasta 3 días y en las copias de R2 hasta 30: es el
+  plazo máximo de los respaldos.
+- Una copia de PROD solo sale del workspace de PROD cifrada y hacia su bucket
+  de copias en R2 (PF-94); nunca va a QA, a GitHub ni a un equipo personal.
+  Hasta que haya un procedimiento de anonimización que corra dentro de ese
+  workspace, no se usan datos de PROD para pruebas.
 
 ## Estado por entorno
 
 - **QA:** la base gratuita de Render no tiene respaldos. Si se pierde, se
   recrea con `recreacion-base-qa.md`: solo tiene datos de prueba.
-- **PROD:** según el plan previsto (PF-74), base de pago de Render en el
-  workspace del cliente, con PITR de 7 días y cifrado AES-256 en reposo según
+- **PROD:** según el plan previsto (PF-74, cambiado el 2026-11-28), base de
+  pago de Render en un workspace Hobby nuestro, con PITR de 3 días, copia
+  diaria cifrada en R2 por 30 días (PF-94) y cifrado AES-256 en reposo según
   la documentación de Render. **Por comprobar** al crearla:
   - Que el plan incluye PITR y que está activo.
   - Que el cifrado en reposo cubre también los respaldos. Guardar como
@@ -100,7 +103,7 @@ simulacro tarda más que el RTO, se revisa el número o el procedimiento.
 7. **Conservar la base vieja**, sin conexiones:
    - Si no hubo incidente, al menos 7 días.
    - Si hubo incidente, hasta que lo cierre el plan de incidentes (PF-63).
-   - Antes de borrarla, exportar dentro del workspace del cliente los
+   - Antes de borrarla, exportar dentro del workspace de PROD los
      `audit_logs` escritos después del punto restaurado, con la misma custodia
      que un respaldo: son la evidencia de lo que pasó. Después, borrarla.
 8. **Registrar:** hora de inicio y de fin, punto restaurado, qué se perdió, qué
@@ -125,9 +128,7 @@ que se cobra por el tiempo que exista.
 
 ## Pendiente de decidir
 
-- Si se quiere además una copia fuera de Render (exportación lógica periódica
-  y cifrada a un bucket del cliente). Sería otro control, otro costo y otro
-  destino de datos personales que habría que anotar en el inventario. Hoy no
-  se hace.
+- ~~Copia fuera de Render~~: decidido el 2026-11-28, copia diaria cifrada en
+  R2 con 30 días (PF-94). Se anota en el inventario al implementarla.
 - Cuánto tiempo se conservan los respaldos por obligación legal: depende de
   PF-49.

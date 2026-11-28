@@ -10,14 +10,14 @@ variables (`sync: false` o `generateValue`) y gitleaks lo revisa en cada PR.
 |---|---|---|
 | Local | `.env` de cada pieza (en `.gitignore`) | Quien desarrolla |
 | QA | Variables de entorno de los servicios en Render (cifradas por Render) | La cuenta de Render de José |
-| PROD | Variables de entorno en el workspace de Render del cliente (PF-74) | Miembros nominales del workspace, con 2FA; el cliente como Admin |
+| PROD | Variables de entorno en un workspace Hobby nuestro, dedicado a PROD (PF-74) | Solo la cuenta dueña de ese workspace, con 2FA; las keys de IA y CRM las entrega el cliente |
 
 - Cada entorno tiene **sus propios valores**: nunca se copia un secreto de QA a PROD.
 - `MFA_ENCRYPTION_KEY` de PROD además se respalda **fuera de Render**, en el
   lugar acordado con José (PF-74): si se pierde, todos deben reconfigurar su MFA.
-- En PROD, ver un secreto en Render debe quedar en la bitácora de accesos del
-  workspace, que trae el plan Pro: se activa y se comprueba con PF-74. La cuenta
-  de QA no la tiene.
+- La bitácora de accesos de Render solo existe en Pro. PROD va en Hobby
+  (decisión de José del 2026-11-28) con un único miembro: todo acceso es de
+  esa cuenta. Si se suma otra persona, PROD sube a Pro y se activa.
 
 ## Antes de rotar
 

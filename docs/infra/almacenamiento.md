@@ -9,9 +9,9 @@ privado de **Cloudflare R2**, compatible con S3. La API lo usa a través de
 |---|---|---|---|
 | Desarrollo y tests | — | — (`STORAGE_DRIVER=memory`, en el proceso) | De prueba |
 | QA | Cloudflare de José | `score-voice-qa` | **Solo de prueba** |
-| PROD | Cloudflare a nombre de Music Finance Pro, con DPA | Por crear junto a PF-74 | Reales |
+| PROD | Cloudflare nuestra (cambio del 2026-11-28), con DPA | Por crear junto a PF-74 (`score-voice-prod`; las copias de la base van en otro bucket, PF-94) | Reales |
 
-## Crear el bucket (QA, y PROD con la cuenta de MFP)
+## Crear el bucket (QA y PROD, en cuentas nuestras)
 
 1. En dash.cloudflare.com → **R2**. Para activar R2, Cloudflare pide un método
    de pago aunque se use la capa gratis (10 GB, sin costo de salida).

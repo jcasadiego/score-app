@@ -29,6 +29,38 @@
 > estático salvo el envío del formulario a la API: va como **sitio estático**,
 > que en Render es gratuito.
 
+> **Cambio de decisión (José, 2026-11-28): PROD en nuestra cuenta, plan
+> Hobby.** Reemplaza lo dicho abajo sobre "cuentas del cliente" y "workspace
+> Pro". Music Finance Pro paga una cuota mensual por infraestructura, correo y
+> mantenimiento, y nosotros operamos SCORE desde cuentas nuestras. Lo que
+> queda:
+>
+> - **Render:** workspace **Hobby** nuestro, dedicado a PROD (no el de QA), con
+>   una cuenta propia de Render (correo del equipo, 2FA activado) que es su
+>   único miembro. Los tres web services en Starter, base de 256 MB y los cron
+>   jobs de migraciones (PF-75) y de copia de la base (PF-94). **~USD 29,30/mes**
+>   (3 × $7 + $6,30 + $1 + $1).
+> - **Resend:** cuenta nuestra aparte, en plan gratuito (3.000 correos/mes,
+>   100/día), porque el plan gratuito admite un solo dominio y la de QA ya lo
+>   usa. Dominio de envío `notificaciones.musicfinance.pro`.
+> - **Cloudflare R2:** cuenta nuestra, con dos buckets de PROD: el de voz y el
+>   de copias de la base, en la capa gratuita.
+> - **A cargo del cliente, con sus cuentas:** Anthropic, OpenAI (cuando se
+>   active la voz), Funnel Up y el dominio en GoDaddy. Nos entrega las keys y
+>   el acceso al DNS.
+>
+> **Lo que se resigna frente a Pro, aceptado por José:** exigir 2FA a todos los
+> miembros (con un solo miembro no aplica), la bitácora de accesos de Render
+> (con un solo miembro todo acceso es de esa cuenta), el PITR baja de 7 a 3
+> días y no hay usuario aparte para el pipeline: la API key de PF-75 es de la
+> cuenta dueña del workspace (por eso esa cuenta solo tiene PROD). Lo
+> compensa en parte la copia diaria cifrada fuera de Render, 30 días (PF-94).
+> Se sube a Pro (+$25) si se suma otra persona o una auditoría pide la
+> bitácora de la cuenta.
+>
+> Como operador, quedamos como **encargado del tratamiento** de Music Finance
+> Pro: hace falta un acuerdo de tratamiento de datos entre las partes (PF-63).
+
 ## 0. Lo que el código exige del hosting
 
 Se revisó el código antes de comparar plataformas. Varias necesidades del
@@ -72,7 +104,7 @@ Render cobra dos cosas por separado: el **plan del workspace** (funciones de
 la cuenta) y el **tipo de instancia de cada servicio** (cómputo). Un workspace
 Hobby con instancias gratuitas cuesta $0.
 
-| Pieza | QA (cuenta nuestra) | PROD (cuenta del cliente) |
+| Pieza | QA (cuenta nuestra) | PROD (plan original: cuenta del cliente; ver el cambio del 2026-11-28 arriba) |
 |---|---|---|
 | Workspace | Hobby, $0 | Pro, $25/mes fijo, miembros ilimitados |
 | `score-sitio` | Sitio estático, $0 (no se duerme) | Sitio estático, $0 |
@@ -670,6 +702,11 @@ se "transfiere" QA: PROD nace aparte.
    temporalmente la base a la IP de quien la ejecuta.
 
 ### PROD (cuentas a nombre del cliente, con acceso para nosotros)
+
+> **Reemplazado el 2026-11-28:** PROD va en cuentas nuestras (Render Hobby,
+> Resend y R2); el cliente solo aporta Anthropic, OpenAI, Funnel Up y el
+> dominio. Ver el cambio de decisión al inicio del documento, PF-74 y PF-75.
+> Lo que sigue queda como referencia del plan original.
 
 1. **Render:** workspace Pro del cliente; nosotros como miembros. Los tres
    web services en instancia Starter, el sitio estático con sus cabeceras de

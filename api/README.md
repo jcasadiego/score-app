@@ -738,6 +738,17 @@ En QA y PROD la API no se conecta como dueña del esquema:
     2 Aprobadores son unos 60 correos y quedan unos 40 para los críticos, y hoy
     no se esperan más de 30 leads reales en un día. Si cambia el plan de Resend
     o crece el número de Aprobadores, revisar el número.
+  - **Confirmación al lead** ("recibimos tu solicitud", 2026-11-28): tras el
+    formulario, el lead recibe un correo (`LEAD_RECEIVED`). Como el formulario
+    es público y cualquiera puede escribir un correo ajeno, sale una sola vez
+    por dirección cada 24 h (motivo `RECIPIENT_LIMIT`) y con un cupo global de
+    **20 por día** (`LEAD_RECEIVED_DAILY_LIMIT`; 0 la apaga). Con los 60 avisos
+    al equipo quedan unos 20 correos de Resend para los críticos: si crecen
+    los leads, subir el plan de Resend antes que el cupo. Si el contador
+    falla, no se envía. El texto es fijo y no lleva nada escrito en el
+    formulario (ni el nombre), para que no sirva para suplantar a MFP ante
+    terceros. Es provisional (`leadReceivedEmail`): el
+    cliente lo completará con los pasos que siguen.
   - Ventana fija de 24 horas desde el primer aviso, contada en
     `throttle_counters` (`NoticeBudgetService`, throttler `notice-budget`), así
     que vale con varias instancias; con `THROTTLE_STORAGE=memory` es por proceso.

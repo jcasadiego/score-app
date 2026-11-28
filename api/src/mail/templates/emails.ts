@@ -228,6 +228,29 @@ export function accountLockedEmail(
   );
 }
 
+/**
+ * Confirmación automática al lead tras el formulario del sitio (2026-11-28):
+ * sin ella, quien envía no sabe si llegó. Texto provisional: el cliente lo
+ * completará con los pasos que siguen; se cambia aquí, en un PR. No lleva
+ * nada escrito por quien llenó el formulario.
+ */
+export function leadReceivedEmail(brand?: BrandOptions): RenderedEmail {
+  return renderBaseTemplate(
+    {
+      subject: 'Recibimos tu solicitud de SCORE',
+      // Sin el nombre: el formulario es público y cualquiera puede escribir un
+      // correo ajeno; un texto libre en el saludo serviría para suplantar.
+      title: 'Hola',
+      paragraphs: [
+        'Hemos recibido tu información. Pronto una persona de nuestro equipo se pondrá en contacto contigo para contarte los siguientes pasos.',
+        'Gracias por tu interés en SCORE.',
+      ],
+      note: 'Si no llenaste el formulario de SCORE, puedes ignorar este correo.',
+    },
+    brand,
+  );
+}
+
 export function newLeadNoticeEmail(
   data: NewLeadNoticeData,
   brand?: BrandOptions,

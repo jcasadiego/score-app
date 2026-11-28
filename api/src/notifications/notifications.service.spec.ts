@@ -17,25 +17,33 @@ describe('NotificationsService', () => {
   let users: { findActiveEmails: Mock };
   let mail: {
     sendNewLeadNotice: Mock;
+    sendLeadReceived: Mock;
     sendDiagnosticCompletedNotice: Mock;
     recordSuppressed: Mock;
   };
   let budget: { consume: Mock };
   let service: NotificationsService;
+  let leadReceivedLimit: number;
 
   beforeEach(() => {
+    leadReceivedLimit = 5;
     users = {
       findActiveEmails: vi.fn().mockResolvedValue(['a@mfp.com', 'b@mfp.com']),
     };
     mail = {
       sendNewLeadNotice: vi.fn().mockResolvedValue({ sent: true }),
+      sendLeadReceived: vi.fn().mockResolvedValue({ sent: true }),
       sendDiagnosticCompletedNotice: vi.fn().mockResolvedValue({ sent: true }),
       recordSuppressed: vi.fn().mockResolvedValue(undefined),
     };
     budget = { consume: vi.fn().mockResolvedValue(1) };
     const config = {
       get: vi.fn((key: string) =>
-        key === 'NEW_LEAD_NOTICE_DAILY_LIMIT' ? 3 : 'https://panel.example.com',
+        key === 'NEW_LEAD_NOTICE_DAILY_LIMIT'
+          ? 3
+          : key === 'LEAD_RECEIVED_DAILY_LIMIT'
+            ? leadReceivedLimit
+            : 'https://panel.example.com',
       ),
     };
     service = new NotificationsService(
@@ -194,6 +202,74 @@ describe('NotificationsService', () => {
         expect(mail.sendDiagnosticCompletedNotice).toHaveBeenCalledTimes(2),
       );
       expect(budget.consume).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('confirmación al lead', () => {
+    const RECEIVED = { id: 'lead-1', email: 'ana@example.com' };
+    const CONTEXT = { entity: 'Lead', entityId: 'lead-1' };
+
+    it('le escribe al lead', async () => {
+      service.notifyLeadReceived(RECEIVED);
+      await vi.waitFor(() =>
+        expect(mail.sendLeadReceived).toHaveBeenCalledWith(
+          'ana@example.com',
+          CONTEXT,
+        ),
+      );
+      expect(budget.consume).toHaveBeenCalledWith(
+        'LEAD_RECEIVED:ana@example.com',
+      );
+      expect(budget.consume).toHaveBeenCalledWith('LEAD_RECEIVED');
+    });
+
+    it('una sola vez por dirección: la repetida no gasta el cupo global', async () => {
+      budget.consume.mockResolvedValueOnce(2);
+      service.notifyLeadReceived(RECEIVED);
+      await vi.waitFor(() =>
+        expect(mail.recordSuppressed).toHaveBeenCalledWith(
+          'LEAD_RECEIVED',
+          'RECIPIENT_LIMIT',
+          CONTEXT,
+        ),
+      );
+      expect(mail.sendLeadReceived).not.toHaveBeenCalled();
+      expect(budget.consume).toHaveBeenCalledTimes(1);
+    });
+
+    it('pasado el cupo global no envía y deja constancia', async () => {
+      budget.consume.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
+      service.notifyLeadReceived(RECEIVED);
+      await vi.waitFor(() =>
+        expect(mail.recordSuppressed).toHaveBeenCalledWith(
+          'LEAD_RECEIVED',
+          'DAILY_LIMIT',
+          CONTEXT,
+        ),
+      );
+      expect(mail.sendLeadReceived).not.toHaveBeenCalled();
+    });
+
+    it('si el contador falla, no envía (podría ser un correo ajeno)', async () => {
+      budget.consume.mockRejectedValue(new Error('base caída'));
+      service.notifyLeadReceived(RECEIVED);
+      await vi.waitFor(() => expect(budget.consume).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 10));
+      expect(mail.sendLeadReceived).not.toHaveBeenCalled();
+    });
+
+    it('con cupo 0 está apagada', async () => {
+      leadReceivedLimit = 0;
+      service.notifyLeadReceived(RECEIVED);
+      await new Promise((r) => setTimeout(r, 10));
+      expect(budget.consume).not.toHaveBeenCalled();
+      expect(mail.sendLeadReceived).not.toHaveBeenCalled();
+    });
+
+    it('si falla el envío, no se propaga a quien registró el lead', async () => {
+      mail.sendLeadReceived.mockRejectedValue(new Error('proveedor caído'));
+      expect(() => service.notifyLeadReceived(RECEIVED)).not.toThrow();
+      await vi.waitFor(() => expect(mail.sendLeadReceived).toHaveBeenCalled());
     });
   });
 });

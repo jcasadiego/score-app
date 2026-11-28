@@ -109,6 +109,7 @@ export class LeadsService {
     // Ni el CRM ni el correo hacen esperar al formulario.
     this.crm.kick();
     this.notifications.notifyNewLead({ ...dto, id: lead.id });
+    this.notifications.notifyLeadReceived({ id: lead.id, email: dto.email });
 
     return lead;
   }

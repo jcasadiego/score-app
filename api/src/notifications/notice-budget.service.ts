@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHmac, hkdfSync } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ValidatedEnv } from '../config/validate-env';
@@ -27,6 +27,13 @@ interface MemoryCounter {
 export class NoticeBudgetService {
   private readonly memory = new Map<string, MemoryCounter>();
   private readonly usePostgres: boolean;
+  /**
+   * Llave de las claves de los contadores: un contador puede llevar un correo
+   * (la confirmación al lead, una por dirección), y un SHA-256 sin llave se
+   * revertiría probando correos candidatos. Derivada de `JWT_SECRET`, como en
+   * `AppThrottlerGuard`, con otro `info` para no compartir la llave.
+   */
+  private readonly keySecret: Buffer;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -34,6 +41,20 @@ export class NoticeBudgetService {
   ) {
     this.usePostgres =
       config.get('THROTTLE_STORAGE', { infer: true }) === 'postgres';
+    this.keySecret = Buffer.from(
+      hkdfSync(
+        'sha256',
+        config.get('JWT_SECRET', { infer: true }),
+        Buffer.alloc(0),
+        'score-notice-budget-keys',
+        32,
+      ),
+    );
+  }
+
+  /** La clave guardada de un contador: HMAC, nunca el nombre en claro. */
+  keyFor(notice: string): string {
+    return createHmac('sha256', this.keySecret).update(notice).digest('hex');
   }
 
   /** Suma un aviso y devuelve cuántos van en la ventana, este incluido. */
@@ -41,7 +62,7 @@ export class NoticeBudgetService {
     notice: string,
     windowMs = NOTICE_BUDGET_WINDOW_MS,
   ): Promise<number> {
-    const key = createHash('sha256').update(notice).digest('hex');
+    const key = this.keyFor(notice);
     return this.usePostgres
       ? this.consumeInPostgres(key, windowMs)
       : this.consumeInMemory(key, windowMs);

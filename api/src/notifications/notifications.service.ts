@@ -17,6 +17,11 @@ export interface NewLeadNotification {
   utmCampaign?: string;
 }
 
+export interface LeadReceivedNotification {
+  id: string;
+  email: string;
+}
+
 export interface DiagnosticCompletedNotification {
   diagnosticId: string;
   leadName: string;
@@ -74,6 +79,29 @@ export class NotificationsService {
           { entity: 'Lead', entityId: lead.id },
         ),
       () => this.withinNewLeadBudget(lead.id),
+    );
+  }
+
+  /**
+   * Confirmación al lead de que llegó su solicitud. Como el formulario es
+   * público y cualquiera puede escribir un correo ajeno, sale una sola vez por
+   * dirección cada 24 h y con un cupo global por día
+   * (`LEAD_RECEIVED_DAILY_LIMIT`). No se espera y nunca hace fallar el
+   * registro del lead.
+   */
+  notifyLeadReceived(lead: LeadReceivedNotification): void {
+    const run = async () => {
+      if (!(await this.withinLeadReceivedBudget(lead))) return;
+      await this.mail.sendLeadReceived(lead.email, {
+        entity: 'Lead',
+        entityId: lead.id,
+      });
+    };
+    void run().catch((error: unknown) =>
+      this.logger.error(
+        'Falló la confirmación al lead',
+        error instanceof Error ? error.stack : undefined,
+      ),
     );
   }
 
@@ -143,6 +171,50 @@ export class NotificationsService {
       entity: 'Lead',
       entityId: leadId,
     });
+    return false;
+  }
+
+  /**
+   * Primero la dirección (una por 24 h) y después el cupo global, para que los
+   * repetidos no lo gasten. Si el contador falla no se envía: a diferencia del
+   * aviso al equipo, aquí el riesgo es escribirle a alguien que no lo pidió.
+   */
+  private async withinLeadReceivedBudget(
+    lead: LeadReceivedNotification,
+  ): Promise<boolean> {
+    const limit = this.config.get('LEAD_RECEIVED_DAILY_LIMIT', {
+      infer: true,
+    });
+    const context = { entity: 'Lead', entityId: lead.id };
+    if (limit === 0) return false;
+    let perRecipient: number;
+    let global: number;
+    try {
+      // La clave se guarda como HMAC (NoticeBudgetService): sin el correo.
+      perRecipient = await this.budget.consume(`LEAD_RECEIVED:${lead.email}`);
+      if (perRecipient > 1) {
+        await this.mail.recordSuppressed(
+          'LEAD_RECEIVED',
+          'RECIPIENT_LIMIT',
+          context,
+        );
+        return false;
+      }
+      global = await this.budget.consume('LEAD_RECEIVED');
+    } catch (error) {
+      this.logger.error(
+        'No se pudo contar el cupo de confirmaciones al lead; no se envía',
+        error instanceof Error ? error.stack : undefined,
+      );
+      return false;
+    }
+    if (global <= limit) return true;
+    if (global === limit + 1) {
+      this.logger.warn(
+        `Se alcanzó el cupo diario de confirmaciones al lead (${limit}): las siguientes quedan solo en la bitácora`,
+      );
+    }
+    await this.mail.recordSuppressed('LEAD_RECEIVED', 'DAILY_LIMIT', context);
     return false;
   }
 

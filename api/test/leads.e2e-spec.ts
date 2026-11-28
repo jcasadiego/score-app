@@ -1,3 +1,9 @@
+// Antes de importar AppModule: aquí solo cuentan los avisos al equipo; la
+// confirmación al lead tiene su propio e2e (lead-received.e2e-spec.ts).
+vi.hoisted(() => {
+  process.env.LEAD_RECEIVED_DAILY_LIMIT = '0';
+});
+
 import type { Mock, MockInstance } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';

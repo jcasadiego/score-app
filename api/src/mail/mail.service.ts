@@ -22,6 +22,7 @@ import {
   securityAlertEmail,
   SecurityNoticeData,
   securityNoticeEmail,
+  leadReceivedEmail,
 } from './templates/emails';
 import { RenderedEmail } from './templates/base-template';
 
@@ -33,12 +34,16 @@ export type MailType =
   | 'PASSWORD_SETUP'
   | 'SECURITY_NOTICE'
   | 'ACCOUNT_LOCKED_NOTICE'
+  | 'LEAD_RECEIVED'
   | 'NEW_LEAD_NOTICE'
   | 'DIAGNOSTIC_COMPLETED_NOTICE'
   | 'SECURITY_ALERT';
 
 /** Por qué no se intentó un correo (`EMAIL_SUPPRESSED`). */
-export type MailSuppressedReason = 'DAILY_LIMIT';
+export type MailSuppressedReason =
+  | 'DAILY_LIMIT'
+  /** Ya se le envió el mismo correo a esa dirección en la ventana (24 h). */
+  | 'RECIPIENT_LIMIT';
 
 /** A qué se asocia el envío en la bitácora (ej. el Caso que lo pidió). */
 export interface MailContext {
@@ -166,6 +171,16 @@ export class MailService {
       'ACCOUNT_LOCKED_NOTICE',
       to,
       accountLockedEmail(data, this.brand()),
+      context,
+    );
+  }
+
+  /** Confirmación al lead de que llegó su solicitud (formulario del sitio). */
+  sendLeadReceived(to: string, context?: MailContext): Promise<SendResult> {
+    return this.send(
+      'LEAD_RECEIVED',
+      to,
+      leadReceivedEmail(this.brand()),
       context,
     );
   }

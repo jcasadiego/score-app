@@ -10,6 +10,11 @@ export interface LinkMailData {
   link: string;
 }
 
+/** Confirmación al lead de que llegó su solicitud. */
+export interface LeadReceivedData {
+  name: string;
+}
+
 export interface NewLeadNoticeData {
   name: string;
   family: DiagnosticFamily;
@@ -224,6 +229,29 @@ export function accountLockedEmail(
       ],
       button: { text: 'Restablecer contraseña', url: data.link },
       footerReason: TEAM_NOTICE_FOOTER,
+    },
+    brand,
+  );
+}
+
+/**
+ * Confirmación automática al lead tras el formulario del sitio (2026-11-28):
+ * sin ella, quien envía no sabe si llegó. Texto provisional: el cliente lo
+ * completará con los pasos que siguen; se cambia aquí, en un PR.
+ */
+export function leadReceivedEmail(
+  data: LeadReceivedData,
+  brand?: BrandOptions,
+): RenderedEmail {
+  return renderBaseTemplate(
+    {
+      subject: 'Recibimos tu solicitud de SCORE',
+      title: `Hola, ${data.name}`,
+      paragraphs: [
+        'Hemos recibido tu información. Pronto una persona de nuestro equipo se pondrá en contacto contigo para contarte los siguientes pasos.',
+        'Gracias por tu interés en SCORE.',
+      ],
+      note: 'Si no llenaste el formulario de SCORE, puedes ignorar este correo.',
     },
     brand,
   );

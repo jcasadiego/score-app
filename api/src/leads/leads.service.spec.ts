@@ -20,7 +20,7 @@ describe('LeadsService', () => {
       findUnique: Mock;
     };
   };
-  let notifications: { notifyNewLead: Mock };
+  let notifications: { notifyNewLead: Mock; notifyLeadReceived: Mock };
   let crm: { enqueue: Mock; kick: Mock; syncStatusByLead: Mock };
   let service: LeadsService;
 
@@ -39,7 +39,7 @@ describe('LeadsService', () => {
         findUnique: vi.fn(),
       },
     };
-    notifications = { notifyNewLead: vi.fn() };
+    notifications = { notifyNewLead: vi.fn(), notifyLeadReceived: vi.fn() };
     crm = {
       enqueue: vi.fn().mockResolvedValue(undefined),
       kick: vi.fn(),

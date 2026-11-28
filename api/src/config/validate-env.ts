@@ -139,6 +139,13 @@ const EnvSchema = z
       (v) => (v === '' ? undefined : v),
       z.coerce.number().int().min(0).default(30),
     ),
+    // Cupo global de confirmaciones al lead por día ("recibimos tu solicitud"):
+    // el formulario es público y cualquiera puede escribir un correo ajeno.
+    // Además, una sola confirmación por dirección cada 24 h. 0 las apaga.
+    LEAD_RECEIVED_DAILY_LIMIT: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.coerce.number().int().min(0).default(20),
+    ),
     // Contraseñas filtradas (PF-60): `hibp` consulta Pwned Passwords con
     // k-anonimato además de la lista local; `local`, solo la lista (tests).
     BREACHED_PASSWORDS_PROVIDER: z.enum(['hibp', 'local']).default('hibp'),

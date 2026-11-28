@@ -3,6 +3,8 @@
 // para simular un spam desde muchas IP.
 vi.hoisted(() => {
   process.env.NEW_LEAD_NOTICE_DAILY_LIMIT = '2';
+  // Aquí solo cuentan los avisos al equipo (la confirmación al lead tiene su e2e).
+  process.env.LEAD_RECEIVED_DAILY_LIMIT = '0';
   process.env.TRUST_PROXY_HOPS = '1';
 });
 

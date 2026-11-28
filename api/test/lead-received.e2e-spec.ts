@@ -74,7 +74,13 @@ describe('Confirmación al lead (e2e)', () => {
 
     const log = await vi.waitFor(() =>
       prisma.auditLog
-        .findFirst({ where: { action: 'EMAIL_SENT', entityId: id } })
+        .findFirst({
+          where: {
+            action: 'EMAIL_SENT',
+            entityId: id,
+            data: { path: ['type'], equals: 'LEAD_RECEIVED' },
+          },
+        })
         .then((r) => r ?? Promise.reject(new Error('sin registro aún'))),
     );
     expect(log.data).toMatchObject({ type: 'LEAD_RECEIVED' });
@@ -86,7 +92,14 @@ describe('Confirmación al lead (e2e)', () => {
 
     const log = await vi.waitFor(() =>
       prisma.auditLog
-        .findFirst({ where: { action: 'EMAIL_SUPPRESSED', entityId: id } })
+        .findFirst({
+          // El aviso al equipo (apagado aquí) también deja su EMAIL_SUPPRESSED.
+          where: {
+            action: 'EMAIL_SUPPRESSED',
+            entityId: id,
+            data: { path: ['type'], equals: 'LEAD_RECEIVED' },
+          },
+        })
         .then((r) => r ?? Promise.reject(new Error('sin registro aún'))),
     );
     expect(log.data).toEqual({

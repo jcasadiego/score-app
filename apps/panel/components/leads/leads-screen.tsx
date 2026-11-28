@@ -271,13 +271,20 @@ export function LeadsScreen({
       render: (status: LeadStatus) => <StatusTag status={status} />,
     },
     {
-      // Discreto: solo se marca lo que pide atención.
+      // El estado general de los envíos al CRM; "—" si el lead nunca tuvo
+      // envíos (leads anteriores a PF-80).
       title: "CRM",
       dataIndex: "crmSyncStatus",
       key: "crmSyncStatus",
-      width: 100,
+      width: 130,
       render: (status: CrmSyncStatus | null) =>
-        status === "FAILED" ? <CrmSyncStatusTag status={status} /> : null,
+        status ? (
+          <CrmSyncStatusTag status={status} />
+        ) : (
+          <Typography.Text type="secondary" aria-label="Sin envíos al CRM">
+            —
+          </Typography.Text>
+        ),
     },
     {
       title: "Fecha",

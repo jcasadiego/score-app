@@ -117,6 +117,10 @@ export default async function proxy(request: NextRequest) {
   return response;
 }
 
+// Fuera del proxy solo lo estático y público: los íconos y la marca
+// (`public/brand/`), que también se ven en el login, sin sesión.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|brand/).*)",
+  ],
 };

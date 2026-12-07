@@ -39,8 +39,9 @@ cuenta, y todo pasa por PR y revisión antes de llegar a `main`.
   una hoja de cálculo, está solo documentado, o parcialmente definido (ver
   `Alcance_Preliminar_MVP_SCORE.docx`, sección 03). En `api`, el motor
   queda detrás de `ScoringEnginePort` (`api/src/scoring-engine/`) para no
-  bloquear el resto por esto. Hoy hay un adapter simulado y el modo
-  `disabled` (PF-24); el real es PF-26.
+  bloquear el resto por esto. Hoy hay un adapter simulado, el modo
+  `disabled` (PF-24) y el motor interno con la metodología experimental
+  (`internal`, PF-97, no admitido en producción); el cierre es PF-26.
 - **Especificación completa del cuestionario** de las cuatro familias
   (Proyecto, B2B, Catálogo, Evento), con su lógica. Bloquea el
   dominio real de `api` (modelos de diagnóstico/respuestas, detección de

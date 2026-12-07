@@ -171,8 +171,26 @@ En QA y PROD la API no se conecta como dueña del esquema:
     - `stub`: `SimulatedScoringEngineAdapter`, determinístico, con la forma del
       brief (Potencial 0–100, Madurez 1–4, Confianza 0–1, D1–D8). Sus
       resultados quedan marcados como simulados.
-    - El motor real llega con PF-26.
-  - Con `APP_ENV=production` no se admite `stub`. Con `NODE_ENV=production`,
+    - `internal`: `InternalScoringEngineAdapter` (PF-97), el motor propio en
+      TypeScript, portado de `score-next/experimental/nucleo_comun`. Calcula
+      Madurez y Potencial (1–5, sin redondeo prematuro, con niveles), la
+      renormalización de pesos cuando falta una dimensión, la doble cobertura
+      (preguntas y peso), la Confianza E1–E5 y las alertas: reglas de
+      coherencia, riesgo, desempeño, mejora y KO (sin topes), brecha entre
+      ejes y cercanía a una frontera de nivel. Los pesos salen de la versión
+      de reglas activa (PF-96), leídos con su número en una sola consulta; el
+      resto (intervalos, umbrales, escala de evidencia, dimensiones críticas y
+      reglas) es configuración experimental en `src/scoring-engine/internal/`.
+      La entrada es `measurements` (PF-98); con varias opciones elegidas,
+      promedia los puntos y toma la evidencia más débil. B2B (sin distinguir
+      empresa o profesional, PF-26) y un cuestionario sin puntaje quedan
+      `FAILED` con un mensaje propio (`ScoringInputError`). La salida no lleva
+      pesos, umbrales ni contribuciones: la leen el panel, los flags y la IA
+      del informe. Equivalencia con la referencia en Python probada sobre sus
+      14 casos ficticios (`test/scoring-reference/`; los fixtures se generan a
+      mano con `generate_fixtures.py`, nunca en CI).
+    - PF-26 cierra el motor con la metodología definitiva.
+  - Con `APP_ENV=production` no se admiten `stub` ni `internal`. Con `NODE_ENV=production`,
     `APP_ENV` y `SCORING_ENGINE_DRIVER` son obligatorias.
   - El simulado registra y activa una versión de reglas simulada si no hay
     ninguna activa.

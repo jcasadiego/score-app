@@ -21,6 +21,7 @@ import type {
   QuestionnaireVersionDetail,
 } from "@/lib/api/questionnaire";
 import type { ApiFieldError } from "@/lib/api/errors";
+import { publicationIssueText } from "@/lib/questionnaire/scoring";
 import {
   FAMILIES,
   FAMILY_LABELS,
@@ -206,7 +207,7 @@ export function QuestionnaireScreen({
             versionError.errors?.length ? (
               <ul style={{ margin: 0, paddingInlineStart: 20 }}>
                 {versionError.errors.map((e, i) => (
-                  <li key={`${e.field ?? ""}-${i}`}>{e.message}</li>
+                  <li key={`${e.field ?? ""}-${i}`}>{publicationIssueText(e)}</li>
                 ))}
               </ul>
             ) : undefined

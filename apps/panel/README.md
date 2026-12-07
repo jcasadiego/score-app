@@ -244,6 +244,11 @@ Definido en `../../render.yaml`. Node 22, desde `apps/panel/`:
     dentro: agregar, quitar y reordenar. Se propone el `code`/`value` a
     partir del texto. Si la api rechaza algo, el modal muestra el motivo y
     conserva lo escrito.
+  - Puntaje (PF-98): en una pregunta de selección, la dimensión ("Informativa"
+    por defecto) y los ejes a los que suma; en cada opción, puntos 1–5 por eje
+    y evidencia E1–E5. La tarjeta los muestra en solo lectura. Si falta algo al
+    publicar, la lista de la api se muestra con nombres de perfil, eje y
+    dimensión (`lib/questionnaire/scoring.ts`). El cliente final nunca los ve.
   - Las preguntas de texto libre tienen "Acepta respuesta por voz" (PF-89).
     Se envía siempre: la api toma la pregunta completa, y si faltara, editar
     otra cosa le apagaría la voz. La tarjeta muestra "Acepta voz".

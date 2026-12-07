@@ -9,6 +9,7 @@ import {
 } from "@ant-design/icons";
 import type { QuestionnaireQuestion } from "@/lib/api/questionnaire";
 import { QUESTION_TYPE_LABELS } from "@/lib/questionnaire/labels";
+import { AXIS_LABELS, DIMENSION_LABELS } from "@/lib/rules/labels";
 
 interface QuestionCardProps {
   question: QuestionnaireQuestion;
@@ -49,6 +50,15 @@ export function QuestionCard({
               <Tag>Hasta {question.maxLength} caracteres</Tag>
             )}
             {question.allowsVoice && <Tag color="geekblue">Acepta voz</Tag>}
+            {question.dimension ? (
+              <Tag color="purple">
+                {DIMENSION_LABELS[question.dimension]}
+                {question.axes.length > 0 &&
+                  ` · ${question.axes.map((a) => AXIS_LABELS[a]).join(" y ")}`}
+              </Tag>
+            ) : (
+              <Tag>Informativa</Tag>
+            )}
             <Typography.Text type="secondary" code>
               {question.code}
             </Typography.Text>
@@ -66,6 +76,18 @@ export function QuestionCard({
                   <Typography.Text type="secondary" code>
                     {option.value}
                   </Typography.Text>
+                  {question.dimension && (
+                    <Typography.Text type="secondary">
+                      {" · "}
+                      {option.scores.length > 0
+                        ? option.scores
+                            .map((s) => `${AXIS_LABELS[s.axis]} ${s.points}`)
+                            .join(" · ")
+                        : "sin puntos"}
+                      {" · "}
+                      {option.evidence ?? "sin evidencia"}
+                    </Typography.Text>
+                  )}
                 </li>
               ))}
             </ol>

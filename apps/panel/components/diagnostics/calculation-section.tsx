@@ -58,7 +58,15 @@ function formatValue(value: unknown): string {
   if (typeof value === "number") return value.toLocaleString("es");
   if (typeof value === "boolean") return value ? "Sí" : "No";
   if (value === null || value === undefined) return "—";
-  if (Array.isArray(value)) return value.map(formatValue).join(", ");
+  if (Array.isArray(value)) {
+    return value.length === 0 ? "—" : value.map(formatValue).join(", ");
+  }
+  // Objetos anidados (la cobertura por eje, una alerta): clave y valor.
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([k, v]) => `${k}: ${formatValue(v)}`)
+      .join(" · ");
+  }
   return String(value);
 }
 

@@ -25,10 +25,15 @@ export function isCalculationInProgress(status: CalculationStatus): boolean {
  * imita el adapter simulado; lo que no esté aquí se muestra con su clave.
  */
 export const OUTPUT_LABELS: Record<string, string> = {
-  potential: "Potencial (0–100)",
-  maturity: "Madurez (1–4)",
+  potential: "Potencial",
+  potentialLevel: "Nivel de Potencial",
+  maturity: "Madurez",
+  maturityLevel: "Nivel de Madurez",
   confidence: "Confianza (0–1)",
+  confidenceLevel: "Nivel de Confianza",
   dimensions: "Dimensiones",
+  alerts: "Alertas para el revisor",
+  humanReviewRequired: "Requiere revisión humana",
 };
 
 /** Claves internas que no se muestran como dato del resultado. */

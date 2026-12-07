@@ -343,20 +343,22 @@ export function WeightsScreen({
                 key: "created",
                 label: "Creada",
                 children: (
-                  <>
-                    {who(selected.createdBy)} ·{" "}
-                    <LocalDate iso={selected.createdAt} />
-                  </>
+                  // En un span: el contenido de Descriptions es flex y se
+                  // come el espacio entre el nombre y la fecha.
+                  <span>
+                    {who(selected.createdBy)} · <LocalDate iso={selected.createdAt} />
+                  </span>
                 ),
               },
               {
                 key: "activated",
                 label: "Activada",
                 children: selected.activatedAt ? (
-                  <>
-                    {who(selected.activatedBy)} ·{" "}
-                    <LocalDate iso={selected.activatedAt} />
-                  </>
+                  // En un span: el contenido de Descriptions es flex y se
+                  // come el espacio entre el nombre y la fecha.
+                  <span>
+                    {who(selected.activatedBy)} · <LocalDate iso={selected.activatedAt} />
+                  </span>
                 ) : (
                   "—"
                 ),

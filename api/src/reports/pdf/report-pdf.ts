@@ -32,7 +32,7 @@ export interface ReportPdfData {
  * PDF de una entrega se vuelve a generar con su plantilla y debe dar la misma
  * huella).
  */
-export const CURRENT_TEMPLATE_VERSION = 1;
+export const CURRENT_TEMPLATE_VERSION = 2;
 
 const PART_LABEL: Record<ReportPart, string> = {
   FINDING: 'Hallazgo',
@@ -70,28 +70,42 @@ function clean(text: string): string {
     .trim();
 }
 
-let fonts: { regular: Buffer; bold: Buffer } | undefined;
+interface Assets {
+  /** Noto Sans: plantilla 1. */
+  regular: Buffer;
+  bold: Buffer;
+  /** Quicksand y Questrial, las fuentes del sitio: plantilla 2. */
+  display: Buffer;
+  text: Buffer;
+  /** Logo positivo de Music Finance (`docs/marca.md`). */
+  logo: Buffer;
+}
+
+let assets: Assets | undefined;
 
 /**
- * Noto Sans (OFL) vive en `api/assets/fonts`. Se busca subiendo desde este
+ * Fuentes (OFL) y logo viven en `api/assets`. Se busca subiendo desde este
  * archivo hasta el `package.json`: la ruta es la misma compilado (`dist/src`)
  * que en los tests (`src`).
  */
-function loadFonts() {
-  if (fonts) return fonts;
+function loadAssets(): Assets {
+  if (assets) return assets;
   let dir = __dirname;
   while (!existsSync(join(dir, 'package.json'))) {
     const parent = dirname(dir);
     if (parent === dir) throw new Error('No se encontró la raíz de la API');
     dir = parent;
   }
-  const file = (name: string) =>
-    readFileSync(join(dir, 'assets', 'fonts', name));
-  fonts = {
-    regular: file('NotoSans-Regular.ttf'),
-    bold: file('NotoSans-Bold.ttf'),
+  const file = (...path: string[]) =>
+    readFileSync(join(dir, 'assets', ...path));
+  assets = {
+    regular: file('fonts', 'NotoSans-Regular.ttf'),
+    bold: file('fonts', 'NotoSans-Bold.ttf'),
+    display: file('fonts', 'Quicksand-Medium.ttf'),
+    text: file('fonts', 'Questrial-Regular.ttf'),
+    logo: file('brand', 'logo.png'),
   };
-  return fonts;
+  return assets;
 }
 
 const MARGIN = 56;
@@ -160,8 +174,126 @@ function rule(doc: Doc, width: number): void {
     .stroke();
 }
 
+/** Negro y grises del manual de identidad (`docs/marca.md`). */
+const BRAND = {
+  ink: '#231F20',
+  muted: '#58595B',
+  rule: '#BBBDC0',
+  bars: '#E6E7E8',
+};
+
+/** Alturas (pt) de las barras de ecualizador del pie, como la hoja membretada. */
+const EQ_BARS = [
+  10, 16, 8, 14, 22, 12, 18, 9, 15, 24, 11, 17, 8, 13, 20, 10, 16, 22, 12, 9,
+  18, 14, 24, 11,
+];
+
+/**
+ * Plantilla 2: identidad de Music Finance, como la hoja membretada del manual
+ * (logo arriba a la izquierda y barras grises al pie), con Quicksand en títulos
+ * y Questrial en textos. El contenido es el mismo de la plantilla 1.
+ */
+function templateV2(doc: Doc, data: ReportPdfData): void {
+  const width = doc.page.width - MARGIN * 2;
+  const { logo } = loadAssets();
+
+  // Logo y nombre del producto, separados por una línea fina.
+  const logoHeight = 40;
+  const logoWidth = logoHeight * (640 / 316);
+  doc.image(logo, MARGIN, MARGIN, { height: logoHeight });
+  const separatorX = MARGIN + logoWidth + 14;
+  doc
+    .moveTo(separatorX, MARGIN + 8)
+    .lineTo(separatorX, MARGIN + logoHeight - 8)
+    .lineWidth(0.75)
+    .strokeColor(BRAND.rule)
+    .stroke();
+  doc.font('display').fontSize(12).fillColor(BRAND.ink);
+  doc.text('SCORE', separatorX + 14, MARGIN + logoHeight / 2 - 7, {
+    characterSpacing: 3,
+    lineBreak: false,
+  });
+
+  doc.x = MARGIN;
+  doc.y = MARGIN + logoHeight + 36;
+  doc.font('display').fontSize(24).fillColor(BRAND.ink);
+  doc.text('Informe de diagnóstico', { width });
+  doc.moveDown(0.6);
+  doc.font('text').fontSize(10.5).fillColor(BRAND.muted);
+  doc.text(`Preparado para: ${clean(data.recipientName)}`);
+  doc.text(`Tipo de diagnóstico: ${FAMILY_LABEL[data.family]}`);
+  doc.text(`Fecha: ${longDate(data.approvedAt)}`);
+  doc.moveDown(1);
+  brandRule(doc, width);
+
+  for (const dimension of data.dimensions) {
+    // Un título no queda solo al pie de la página.
+    if (doc.y > doc.page.height - MARGIN - 140) doc.addPage();
+    doc.moveDown(1.2);
+    doc.font('display').fontSize(15).fillColor(BRAND.ink);
+    doc.text(`Dimensión ${dimension.code}`);
+    for (const { part, body } of dimension.parts) {
+      if (doc.y > doc.page.height - MARGIN - 70) doc.addPage();
+      doc.moveDown(0.7);
+      doc.font('display').fontSize(9).fillColor(BRAND.muted);
+      doc.text(PART_LABEL[part].toUpperCase(), { characterSpacing: 1.2 });
+      doc.moveDown(0.25);
+      doc.font('text').fontSize(10.5).fillColor(BRAND.ink);
+      doc.text(clean(body), {
+        width,
+        align: 'left',
+        paragraphGap: 5,
+        lineGap: 2.5,
+      });
+    }
+  }
+
+  // Pie con las barras y el número de página, ya con todas las páginas escritas.
+  const { count } = doc.bufferedPageRange();
+  for (let page = 0; page < count; page++) {
+    doc.switchToPage(page);
+    // Sin margen inferior: escribir en él no debe abrir una página nueva.
+    doc.page.margins.bottom = 0;
+    eqBars(doc);
+    doc.font('text').fontSize(8).fillColor(BRAND.muted);
+    doc.text(
+      `Documento confidencial · Página ${page + 1} de ${count}`,
+      MARGIN,
+      doc.page.height - 44,
+      { width, align: 'right', lineBreak: false },
+    );
+  }
+}
+
+function brandRule(doc: Doc, width: number): void {
+  doc
+    .moveTo(MARGIN, doc.y)
+    .lineTo(MARGIN + width, doc.y)
+    .lineWidth(0.5)
+    .strokeColor(BRAND.rule)
+    .stroke();
+}
+
+/** Barras de ecualizador al pie, de borde a borde del margen izquierdo. */
+function eqBars(doc: Doc): void {
+  const barWidth = 6;
+  const gap = 4;
+  const bottom = doc.page.height;
+  EQ_BARS.forEach((height, index) => {
+    doc
+      .rect(
+        MARGIN + index * (barWidth + gap),
+        bottom - height,
+        barWidth,
+        height,
+      )
+      .fill(BRAND.bars);
+  });
+}
+
 const TEMPLATES: Record<number, (doc: Doc, data: ReportPdfData) => void> = {
   1: templateV1,
+  2: templateV2,
 };
 
 export function hasTemplate(version: number): boolean {
@@ -183,7 +315,7 @@ export function renderReportPdf(
       new Error(`No existe la plantilla de informe ${templateVersion}`),
     );
   }
-  const { regular, bold } = loadFonts();
+  const { regular, bold, display, text } = loadAssets();
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
@@ -207,6 +339,8 @@ export function renderReportPdf(
     try {
       doc.registerFont('regular', regular);
       doc.registerFont('bold', bold);
+      doc.registerFont('display', display);
+      doc.registerFont('text', text);
       template(doc, data);
       doc.end();
     } catch (error) {

@@ -339,16 +339,19 @@ En QA y PROD la API no se conecta como dueña del esquema:
     todavía no se entregó, sin tocar la aprobación del caso: se corrige y se
     vuelve a aprobar sin regenerarlo. 409 `REPORT_NOT_APPROVED` en borrador y
     `REPORT_DELIVERED` si ya se entregó (un informe entregado no cambia).
-  - **PDF** (`src/reports/pdf`): PDFKit con Noto Sans (OFL, en
-    `assets/fonts`; el despliegue debe incluir esa carpeta). No se guarda el
+  - **PDF** (`src/reports/pdf`): PDFKit con fuentes OFL y el logo en
+    `assets/` (el despliegue debe incluir esa carpeta). No se guarda el
     archivo: se genera a pedido y es determinista (fechas internas = la de la
     aprobación), así que la misma versión aprobada da siempre los mismos bytes.
-    La plantilla 1 es provisional, solo texto y sin puntajes. Para cambiarla
+    La plantilla 1 (Noto Sans, solo texto) queda para las entregas que ya la
+    usan. La 2, vigente, lleva la identidad de Music Finance (`docs/marca.md`):
+    logo, Quicksand y Questrial, y barras grises al pie; tampoco muestra
+    puntajes. Un test fija la huella de la plantilla 1. Para cambiarla
     se agrega una versión nueva en `TEMPLATES` y se sube
     `CURRENT_TEMPLATE_VERSION`, dejando las anteriores mientras tengan enlaces
     vigentes. `GET .../pdf` (ambos roles) muestra el PDF tal como está hoy.
-    Noto Sans no cubre escrituras como la china o la árabe: esos caracteres
-    salen como recuadros.
+    Ninguna de estas fuentes cubre escrituras como la china o la árabe: esos
+    caracteres salen como recuadros.
   - **Entregar y reenviar:** `POST .../deliveries`, solo el Aprobador, con
     `If-Match`. Exige el informe aprobado (409 `REPORT_NOT_APPROVED`), el caso
     aprobado con la misma aprobación (409 `REVIEW_NOT_APPROVED` /
@@ -761,7 +764,7 @@ En QA y PROD la API no se conecta como dueña del esquema:
   `MAIL_REPLY_TO`, y en producción es obligatorio — si falta algo la
   API no arranca y dice qué). Las plantillas viven en
   `mail/templates/` (HTML con estilos en línea, todo lo variable
-  escapado; logo por `MAIL_LOGO_URL`, textos provisionales). Un fallo
+  escapado; identidad de Music Finance con franja negra, logo por `MAIL_LOGO_URL` y barras al pie; textos provisionales). Un fallo
   del proveedor no lanza: vuelve `{ sent: false, reason }`. Cada
   intento queda en la bitácora (`EMAIL_SENT`/`EMAIL_FAILED`) con el
   tipo y el id o motivo — nunca el destinatario (ni enmascarado), el

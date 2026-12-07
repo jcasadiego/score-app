@@ -68,6 +68,23 @@ describe('renderReportPdf', () => {
     ).toBeGreaterThan(8);
   });
 
+  it('la plantilla 1 no cambia: los informes ya entregados se siguen descargando', async () => {
+    // La descarga regenera el PDF con la plantilla de la entrega y lo compara
+    // con su SHA-256: esta huella es la de la plantilla 1 antes de la 2 (PF-102).
+    expect(sha256Hex(await renderReportPdf(DATA, 1))).toBe(
+      'f9d8e41ebe3bd719b4c85c632761d382df96b1e43a2b560e581355568f89dec6',
+    );
+  });
+
+  it('la plantilla vigente es la 2, con la identidad de Music Finance', async () => {
+    expect(CURRENT_TEMPLATE_VERSION).toBe(2);
+    const pdf = (await renderReportPdf(DATA)).toString('latin1');
+    // Logo como imagen y las fuentes del sitio incrustadas.
+    expect(pdf).toMatch(/\/Subtype \/Image/);
+    expect(pdf).toMatch(/Quicksand/);
+    expect(pdf).toMatch(/Questrial/);
+  });
+
   it('rechaza una plantilla que no existe', async () => {
     await expect(renderReportPdf(DATA, 99)).rejects.toThrow(/plantilla/);
   });

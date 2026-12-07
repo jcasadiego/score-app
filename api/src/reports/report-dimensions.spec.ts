@@ -43,6 +43,19 @@ describe('dimensionsOf', () => {
       potential: 4,
     });
   });
+
+  it('no manda a la IA las marcas de la metodología ni la cobertura por peso', () => {
+    expect(
+      resultForAi({
+        experimental: true,
+        methodologyStatus: 'EXPERIMENTAL_NOT_APPROVED',
+        methodology: 'F01-EXP-0.3',
+        coverage: { maturity: { weightPct: 80 } },
+        maturity: 3.2,
+        alerts: [],
+      }),
+    ).toEqual({ maturity: 3.2, alerts: [] });
+  });
 });
 
 describe('esquema de la respuesta de la IA (OWASP LLM05)', () => {

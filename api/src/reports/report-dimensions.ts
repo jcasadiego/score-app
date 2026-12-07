@@ -43,11 +43,22 @@ export function dimensionsOf(output: unknown): string[] {
 }
 
 /**
- * Lo que la IA recibe del resultado: todo menos la marca de simulado, que no
- * le sirve para redactar.
+ * Claves del resultado que no le sirven a la IA para redactar y no deben
+ * colarse en el informe: la marca de simulado, las marcas de la metodología
+ * del motor interno (PF-97) y su cobertura, que pondera por los pesos
+ * (metodología confidencial).
  */
+const NOT_FOR_AI = [
+  'simulated',
+  'experimental',
+  'methodologyStatus',
+  'methodology',
+  'coverage',
+];
+
+/** Lo que la IA recibe del resultado del motor. */
 export function resultForAi(output: unknown): Record<string, unknown> {
   const result = { ...(output as Record<string, unknown>) };
-  delete result.simulated;
+  for (const key of NOT_FOR_AI) delete result[key];
   return result;
 }

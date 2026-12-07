@@ -188,14 +188,27 @@ describe('Diagnósticos (e2e, base propia)', () => {
           .expect(201)
       ).body as Question;
     questions = {
+      // Puntuable (PF-98): el cliente nunca debe ver su puntaje.
       choice: await add({
         code: 'stage',
         text: '¿En qué etapa está el proyecto?',
         type: 'SINGLE_CHOICE',
         required: true,
+        dimension: 'STRATEGY',
+        axes: ['MATURITY'],
         options: [
-          { value: 'idea', text: 'Idea' },
-          { value: 'released', text: 'Lanzado' },
+          {
+            value: 'idea',
+            text: 'Idea',
+            evidence: 'E3',
+            scores: [{ axis: 'MATURITY', points: 1 }],
+          },
+          {
+            value: 'released',
+            text: 'Lanzado',
+            evidence: 'E3',
+            scores: [{ axis: 'MATURITY', points: 4 }],
+          },
         ],
       }),
       multi: await add({
@@ -448,6 +461,25 @@ describe('Diagnósticos (e2e, base propia)', () => {
         (q: { id: string }) => q.id === questions.story.id,
       );
       expect(story.answer.text).toBe('De A');
+    });
+
+    it('el cliente no recibe dimensión, ejes, puntos ni evidencia (PF-98)', async () => {
+      const { session } = await started();
+      const { body } = await server().get(CURRENT).set(as(session)).expect(200);
+      const scoringKeys = ['dimension', 'axes', 'evidence', 'scores', 'points'];
+      const leaked = (value: unknown): string[] => {
+        if (Array.isArray(value)) return value.flatMap(leaked);
+        if (!value || typeof value !== 'object') return [];
+        return Object.entries(value).flatMap(([key, inner]) => [
+          ...(scoringKeys.includes(key) ? [key] : []),
+          ...leaked(inner),
+        ]);
+      };
+      expect(leaked(body)).toEqual([]);
+      const stage = body.questions.find(
+        (q: { id: string }) => q.id === questions.choice.id,
+      );
+      expect(stage.options).toHaveLength(2);
     });
   });
 

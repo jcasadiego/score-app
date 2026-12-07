@@ -1,4 +1,9 @@
-import type { DiagnosticFamily } from '../../generated/prisma/enums';
+import type {
+  DiagnosticFamily,
+  EvidenceLevel,
+  ScoringAxis,
+  ScoringDimension,
+} from '../../generated/prisma/enums';
 
 export const SCORING_ENGINE_PORT = Symbol('SCORING_ENGINE_PORT');
 
@@ -11,11 +16,37 @@ export type ScoringEngineDriver = 'disabled' | 'stub';
  */
 export type ScoringAnswer = string | string[];
 
+/** Una opción elegida, con lo que vale en el cálculo (PF-98). */
+export interface ScoringSelection {
+  value: string;
+  evidence: EvidenceLevel | null;
+  /** Puntos (1–5) por cada eje de la pregunta. */
+  points: Partial<Record<ScoringAxis, number>>;
+}
+
+/**
+ * Entrada normalizada de una pregunta con dimensión (PF-98): a qué dimensión y
+ * ejes suma, y lo que valen las opciones elegidas. Va una por cada pregunta
+ * puntuable de la versión, también sin responder (`selections` vacío): el motor
+ * la cuenta como omitida, no como cero. Las preguntas informativas no van.
+ */
+export interface ScoringMeasurement {
+  questionCode: string;
+  dimension: ScoringDimension;
+  axes: ScoringAxis[];
+  selections: ScoringSelection[];
+}
+
 /** Lo que recibe el motor. Las preguntas se identifican por su `code`. */
 export interface ScoringInput {
   family: DiagnosticFamily;
   questionnaireVersion: number;
   answers: Record<string, ScoringAnswer>;
+  /**
+   * Puntaje de cada pregunta puntuable (PF-98). Ausente en los cálculos
+   * anteriores a PF-98.
+   */
+  measurements?: ScoringMeasurement[];
 }
 
 export interface ScoringOutput {

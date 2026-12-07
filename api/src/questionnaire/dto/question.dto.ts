@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -15,7 +16,13 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { QuestionType } from '../../../generated/prisma/enums';
+import {
+  EvidenceLevel,
+  QuestionType,
+  ScoringAxis,
+  ScoringDimension,
+} from '../../../generated/prisma/enums';
+import { AXES, POINTS_MAX, POINTS_MIN } from '../../rules/rule-set-catalog';
 import { NormalizeText, Trim } from '../../users/dto/normalize-text';
 import {
   CODE_MAX,
@@ -29,6 +36,19 @@ import {
 
 const CODE_MESSAGE =
   'debe empezar por una letra y tener solo minúsculas, dígitos y guion bajo';
+
+/** Puntos que vale una opción en un eje de su pregunta (PF-98). */
+export class OptionScoreDto {
+  @ApiProperty({ enum: ScoringAxis, enumName: 'ScoringAxis' })
+  @IsEnum(ScoringAxis)
+  axis!: ScoringAxis;
+
+  @ApiProperty({ minimum: POINTS_MIN, maximum: POINTS_MAX })
+  @IsInt()
+  @Min(POINTS_MIN)
+  @Max(POINTS_MAX)
+  points!: number;
+}
 
 export class AnswerOptionDto {
   @NormalizeText()
@@ -44,6 +64,28 @@ export class AnswerOptionDto {
   @MaxLength(CODE_MAX)
   @Matches(CODE_PATTERN, { message: `value ${CODE_MESSAGE}` })
   value!: string;
+
+  /**
+   * Nivel de evidencia (PF-98). Solo en preguntas con dimensión; para publicar,
+   * obligatorio en todas sus opciones.
+   */
+  @ApiPropertyOptional({
+    enum: EvidenceLevel,
+    enumName: 'EvidenceLevel',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsEnum(EvidenceLevel)
+  evidence?: EvidenceLevel | null;
+
+  /** Puntos por cada eje de la pregunta (PF-98). Uno por eje, como máximo. */
+  @ApiPropertyOptional({ type: [OptionScoreDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(AXES.length)
+  @ValidateNested({ each: true })
+  @Type(() => OptionScoreDto)
+  scores?: OptionScoreDto[];
 }
 
 /**
@@ -94,6 +136,32 @@ export class QuestionDto {
   @IsOptional()
   @IsBoolean()
   allowsVoice?: boolean;
+
+  /**
+   * Dimensión a la que suma la pregunta (PF-98). Sin dimensión es informativa.
+   * Nunca en `FREE_TEXT`.
+   */
+  @ApiPropertyOptional({
+    enum: ScoringDimension,
+    enumName: 'ScoringDimension',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsEnum(ScoringDimension)
+  dimension?: ScoringDimension | null;
+
+  /** Ejes a los que suma (Madurez, Potencial o los dos). Solo con dimensión. */
+  @ApiPropertyOptional({
+    enum: ScoringAxis,
+    enumName: 'ScoringAxis',
+    isArray: true,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(AXES.length)
+  @ArrayUnique()
+  @IsEnum(ScoringAxis, { each: true })
+  axes?: ScoringAxis[];
 
   /** Al menos 2 en las de selección; ninguna en `FREE_TEXT`. */
   @ApiProperty({ type: [AnswerOptionDto] })

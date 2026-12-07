@@ -3,6 +3,8 @@ import { QuestionType } from '../../generated/prisma/enums';
 import type {
   ScoringAnswer,
   ScoringInput,
+  ScoringMeasurement,
+  ScoringSelection,
 } from '../scoring-engine/scoring-engine.port';
 
 /**
@@ -14,6 +16,25 @@ const OPTION_VALUES = {
   select: { option: { select: { value: true, position: true } } },
 } as const;
 
+/** Preguntas puntuables de la versión con lo que vale cada opción (PF-98). */
+const SCORED_QUESTIONS = {
+  where: { dimension: { not: null }, axes: { some: {} } },
+  select: {
+    code: true,
+    dimension: true,
+    position: true,
+    axes: { select: { axis: true }, orderBy: { axis: 'asc' } },
+    options: {
+      select: {
+        value: true,
+        evidence: true,
+        scores: { select: { axis: true, points: true } },
+      },
+    },
+  },
+  orderBy: [{ position: 'asc' }, { id: 'asc' }],
+} satisfies Prisma.QuestionnaireVersion$questionsArgs;
+
 export async function buildScoringInput(
   tx: Prisma.TransactionClient,
   diagnosticId: string,
@@ -21,7 +42,13 @@ export async function buildScoringInput(
   const diagnostic = await tx.diagnostic.findUniqueOrThrow({
     where: { id: diagnosticId },
     select: {
-      questionnaireVersion: { select: { family: true, versionNumber: true } },
+      questionnaireVersion: {
+        select: {
+          family: true,
+          versionNumber: true,
+          questions: SCORED_QUESTIONS,
+        },
+      },
       answers: {
         select: {
           textValue: true,
@@ -56,9 +83,32 @@ export async function buildScoringInput(
       type === QuestionType.SINGLE_CHOICE ? (values[0] ?? '') : values;
   }
 
+  const measurements: ScoringMeasurement[] =
+    diagnostic.questionnaireVersion.questions.map((question) => {
+      const chosen = answers[question.code] ?? [];
+      const values = new Set(Array.isArray(chosen) ? chosen : [chosen]);
+      const selections: ScoringSelection[] = question.options
+        .filter(({ value }) => values.has(value))
+        .map(({ value, evidence, scores }) => ({
+          value,
+          evidence,
+          points: Object.fromEntries(
+            scores.map(({ axis, points }) => [axis, points]),
+          ),
+        }));
+      return {
+        questionCode: question.code,
+        // El filtro de la consulta garantiza la dimensión.
+        dimension: question.dimension!,
+        axes: question.axes.map(({ axis }) => axis),
+        selections,
+      };
+    });
+
   return {
     family: diagnostic.questionnaireVersion.family,
     questionnaireVersion: diagnostic.questionnaireVersion.versionNumber,
     answers,
+    measurements,
   };
 }

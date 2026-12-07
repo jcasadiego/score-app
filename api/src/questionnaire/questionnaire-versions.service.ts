@@ -3,25 +3,34 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import {
   AuditActorType,
   DiagnosticFamily,
   QuestionnaireVersionStatus,
+  ScoringAxis,
 } from '../../generated/prisma/enums';
 import { AuditService } from '../audit/audit.service';
 import { VALIDATION_FAILED_CODE } from '../common/problem-details';
 import { PrismaService } from '../prisma/prisma.service';
+import { RulesService } from '../rules/rules.service';
 import { MAX_QUESTIONS_PER_VERSION } from './dto/limits';
 import { QuestionDto } from './dto/question.dto';
-import { publicationIssues, questionIssues } from './questionnaire-rules';
+import {
+  publicationIssues,
+  questionIssues,
+  scoringIssues,
+  type QuestionShape,
+} from './questionnaire-rules';
 
 /** Códigos propios de este módulo (catálogo en `docs/errores.md`). */
 export const DRAFT_ALREADY_EXISTS = 'DRAFT_ALREADY_EXISTS';
 export const VERSION_PUBLISHED = 'QUESTIONNAIRE_VERSION_PUBLISHED';
 export const VERSION_INCOMPLETE = 'QUESTIONNAIRE_VERSION_INCOMPLETE';
 export const DUPLICATE_QUESTION_CODE = 'DUPLICATE_QUESTION_CODE';
+export const SCORING_INCOMPLETE = 'QUESTIONNAIRE_SCORING_INCOMPLETE';
 
 const VERSION_FIELDS = {
   id: true,
@@ -36,6 +45,11 @@ const VERSION_FIELDS = {
   updatedAt: true,
 } satisfies Prisma.QuestionnaireVersionSelect;
 
+/**
+ * Pregunta tal como la ve quien responde: sin dimensión, ejes, puntos ni
+ * evidencia, que son metodología confidencial (PF-98). Es lo que usa
+ * `apps/diagnostico`; el editor del panel usa `QUESTION_EDITOR_SELECT`.
+ */
 export const QUESTION_SELECT = {
   id: true,
   code: true,
@@ -52,20 +66,60 @@ export const QUESTION_SELECT = {
   },
 } satisfies Prisma.QuestionSelect;
 
+/** Pregunta con su puntaje (PF-98), solo para el panel. */
+const QUESTION_EDITOR_SELECT = {
+  ...QUESTION_SELECT,
+  dimension: true,
+  axes: { select: { axis: true }, orderBy: { axis: 'asc' } },
+  options: {
+    select: {
+      id: true,
+      text: true,
+      value: true,
+      position: true,
+      evidence: true,
+      scores: {
+        select: { axis: true, points: true },
+        orderBy: { axis: 'asc' },
+      },
+    },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.QuestionSelect;
+
 const VERSION_DETAIL_SELECT = {
   ...VERSION_FIELDS,
   questions: {
-    select: QUESTION_SELECT,
+    select: QUESTION_EDITOR_SELECT,
     orderBy: [{ position: 'asc' }, { id: 'asc' }],
   },
 } satisfies Prisma.QuestionnaireVersionSelect;
 
-export type QuestionnaireQuestion = Prisma.QuestionGetPayload<{
-  select: typeof QUESTION_SELECT;
+type EditorQuestionRow = Prisma.QuestionGetPayload<{
+  select: typeof QUESTION_EDITOR_SELECT;
 }>;
-export type QuestionnaireVersionDetail = Prisma.QuestionnaireVersionGetPayload<{
+type VersionDetailRow = Prisma.QuestionnaireVersionGetPayload<{
   select: typeof VERSION_DETAIL_SELECT;
 }>;
+
+/** En la respuesta, los ejes van como lista simple: `['MATURITY']`. */
+export type QuestionnaireQuestion = Omit<EditorQuestionRow, 'axes'> & {
+  axes: ScoringAxis[];
+};
+export type QuestionnaireVersionDetail = Omit<VersionDetailRow, 'questions'> & {
+  questions: QuestionnaireQuestion[];
+};
+
+function toQuestion({ axes, ...question }: EditorQuestionRow) {
+  return { ...question, axes: axes.map(({ axis }) => axis) };
+}
+
+function toVersionDetail({
+  questions,
+  ...version
+}: VersionDetailRow): QuestionnaireVersionDetail {
+  return { ...version, questions: questions.map(toQuestion) };
+}
 export type QuestionnaireVersionSummary =
   Prisma.QuestionnaireVersionGetPayload<{
     select: typeof VERSION_FIELDS;
@@ -85,8 +139,26 @@ interface ListParams {
   status?: QuestionnaireVersionStatus;
 }
 
-/** Datos de Prisma para crear una pregunta con sus opciones en orden. */
-function questionData(dto: QuestionDto) {
+/** Lo que se escribe de una pregunta: lo del DTO o lo copiado de otra versión. */
+interface QuestionWrite {
+  code: string;
+  text: string;
+  type: QuestionDto['type'];
+  helpText: string | null;
+  required: boolean;
+  maxLength: number | null;
+  allowsVoice: boolean;
+  dimension: QuestionDto['dimension'];
+  axes: ScoringAxis[];
+  options: {
+    text: string;
+    value: string;
+    evidence: QuestionDto['options'][number]['evidence'];
+    scores: { axis: ScoringAxis; points: number }[];
+  }[];
+}
+
+function fromDto(dto: QuestionDto): QuestionWrite {
   return {
     code: dto.code,
     text: dto.text,
@@ -95,13 +167,48 @@ function questionData(dto: QuestionDto) {
     required: dto.required,
     maxLength: dto.maxLength ?? null,
     allowsVoice: dto.allowsVoice ?? false,
-    options: {
-      create: dto.options.map((option, position) => ({
-        text: option.text,
-        value: option.value,
-        position,
-      })),
-    },
+    dimension: dto.dimension ?? null,
+    axes: dto.dimension ? (dto.axes ?? []) : [],
+    options: dto.options.map((option) => ({
+      text: option.text,
+      value: option.value,
+      evidence: option.evidence ?? null,
+      scores: option.scores ?? [],
+    })),
+  };
+}
+
+function fromQuestion(question: QuestionnaireQuestion): QuestionWrite {
+  return {
+    code: question.code,
+    text: question.text,
+    type: question.type,
+    helpText: question.helpText,
+    required: question.required,
+    maxLength: question.maxLength,
+    allowsVoice: question.allowsVoice,
+    dimension: question.dimension,
+    axes: question.axes,
+    options: question.options.map(({ text, value, evidence, scores }) => ({
+      text,
+      value,
+      evidence,
+      scores,
+    })),
+  };
+}
+
+/** Campos propios de la pregunta (sin opciones ni ejes). */
+function questionFields(question: QuestionWrite) {
+  return {
+    code: question.code,
+    text: question.text,
+    type: question.type,
+    helpText: question.helpText,
+    required: question.required,
+    maxLength: question.maxLength,
+    allowsVoice: question.allowsVoice,
+    dimension: question.dimension ?? null,
   };
 }
 
@@ -123,6 +230,7 @@ export class QuestionnaireVersionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly rules: RulesService,
   ) {}
 
   async list({
@@ -156,7 +264,7 @@ export class QuestionnaireVersionsService {
       select: VERSION_DETAIL_SELECT,
     });
     if (!version) throw this.versionNotFound(id);
-    return version;
+    return toVersionDetail(version);
   }
 
   /**
@@ -188,37 +296,28 @@ export class QuestionnaireVersionsService {
               isSample: false,
             },
             orderBy: { versionNumber: 'desc' },
-            select: { questions: { select: QUESTION_SELECT } },
+            select: { questions: { select: QUESTION_EDITOR_SELECT } },
           }),
         ]);
 
-        return tx.questionnaireVersion.create({
+        const created = await tx.questionnaireVersion.create({
           data: {
             family,
             versionNumber: (last._max.versionNumber ?? 0) + 1,
             createdById: requesterId,
-            questions: {
-              create: (source?.questions ?? []).map((question) => ({
-                code: question.code,
-                text: question.text,
-                type: question.type,
-                helpText: question.helpText,
-                required: question.required,
-                maxLength: question.maxLength,
-                allowsVoice: question.allowsVoice,
-                position: question.position,
-                options: {
-                  create: question.options.map(({ text, value, position }) => ({
-                    text,
-                    value,
-                    position,
-                  })),
-                },
-              })),
-            },
           },
-          select: VERSION_DETAIL_SELECT,
+          select: { id: true },
         });
+        // Una por una: el puntaje de las opciones necesita sus ids.
+        for (const question of source?.questions ?? []) {
+          await this.createQuestion(
+            tx,
+            created.id,
+            fromQuestion(toQuestion(question)),
+            question.position,
+          );
+        }
+        return this.versionDetail(tx, created.id);
       });
     } catch (error) {
       // Otra petición creó el borrador entre la consulta y el insert: el índice
@@ -245,14 +344,12 @@ export class QuestionnaireVersionsService {
             `La versión ya tiene el máximo de ${MAX_QUESTIONS_PER_VERSION} preguntas.`,
           );
         }
-        const question = await tx.question.create({
-          data: {
-            ...questionData(dto),
-            questionnaireVersionId: versionId,
-            position: count,
-          },
-          select: QUESTION_SELECT,
-        });
+        const question = await this.createQuestion(
+          tx,
+          versionId,
+          fromDto(dto),
+          count,
+        );
         await this.recordQuestionEvent(
           tx,
           'QUESTION_CREATED',
@@ -279,12 +376,11 @@ export class QuestionnaireVersionsService {
       return await this.prisma.$transaction(async (tx) => {
         await this.lockDraft(tx, versionId);
         await this.assertQuestionInVersion(tx, versionId, questionId);
-        const { options, ...fields } = questionData(dto);
-        const question = await tx.question.update({
-          where: { id: questionId },
-          data: { ...fields, options: { deleteMany: {}, ...options } },
-          select: QUESTION_SELECT,
-        });
+        const question = await this.replaceQuestion(
+          tx,
+          questionId,
+          fromDto(dto),
+        );
         await this.recordQuestionEvent(
           tx,
           'QUESTION_UPDATED',
@@ -365,31 +461,32 @@ export class QuestionnaireVersionsService {
         FROM unnest(${questionIds}::text[]) WITH ORDINALITY AS o(id, ord)
         WHERE q.id = o.id AND q.questionnaire_version_id = ${versionId}
       `;
-      return tx.questionnaireVersion.findUniqueOrThrow({
-        where: { id: versionId },
-        select: VERSION_DETAIL_SELECT,
-      });
+      return this.versionDetail(tx, versionId);
     });
   }
 
-  /** Publica el borrador si está completo; si no, 409 con lo que le falta. */
+  /**
+   * Publica el borrador si está completo; si no, 409 con lo que le falta. Si
+   * solo le falta el puntaje (PF-98), 422 con el detalle por pregunta.
+   */
   async publish(
     versionId: string,
     requesterId: string,
   ): Promise<QuestionnaireVersionDetail> {
     return this.prisma.$transaction(async (tx) => {
       await this.lockDraft(tx, versionId);
-      const questions = await tx.question.findMany({
-        where: { questionnaireVersionId: versionId },
-        select: {
-          code: true,
-          type: true,
-          maxLength: true,
-          allowsVoice: true,
-          options: { select: { value: true } },
-        },
-        orderBy: [{ position: 'asc' }, { id: 'asc' }],
-      });
+      const { family, questions: rows } =
+        await tx.questionnaireVersion.findUniqueOrThrow({
+          where: { id: versionId },
+          select: {
+            family: true,
+            questions: {
+              select: QUESTION_EDITOR_SELECT,
+              orderBy: [{ position: 'asc' }, { id: 'asc' }],
+            },
+          },
+        });
+      const questions: QuestionShape[] = rows.map(toQuestion);
       const issues = publicationIssues(questions);
       if (issues.length > 0) {
         throw new ConflictException({
@@ -398,16 +495,30 @@ export class QuestionnaireVersionsService {
           errors: issues,
         });
       }
+      const scoring = scoringIssues(
+        family,
+        questions,
+        await this.rules.getActiveWeights(tx),
+      );
+      if (scoring.length > 0) {
+        throw new UnprocessableEntityException({
+          message: 'El puntaje de la versión está incompleto.',
+          code: SCORING_INCOMPLETE,
+          errors: scoring,
+        });
+      }
 
-      const version = await tx.questionnaireVersion.update({
-        where: { id: versionId },
-        data: {
-          status: QuestionnaireVersionStatus.PUBLISHED,
-          publishedAt: new Date(),
-          publishedById: requesterId,
-        },
-        select: VERSION_DETAIL_SELECT,
-      });
+      const version = toVersionDetail(
+        await tx.questionnaireVersion.update({
+          where: { id: versionId },
+          data: {
+            status: QuestionnaireVersionStatus.PUBLISHED,
+            publishedAt: new Date(),
+            publishedById: requesterId,
+          },
+          select: VERSION_DETAIL_SELECT,
+        }),
+      );
       await this.audit.record(
         {
           actorType: AuditActorType.PANEL_USER,
@@ -425,6 +536,117 @@ export class QuestionnaireVersionsService {
       );
       return version;
     });
+  }
+
+  /**
+   * Crea la pregunta con sus opciones y ejes, y después los puntos de cada
+   * opción (necesitan el id de la opción). La dimensión va primero: la base no
+   * deja ejes ni evidencia en una pregunta sin dimensión.
+   */
+  private async createQuestion(
+    tx: Prisma.TransactionClient,
+    versionId: string,
+    question: QuestionWrite,
+    position: number,
+  ): Promise<QuestionnaireQuestion> {
+    const created = await tx.question.create({
+      data: {
+        ...questionFields(question),
+        questionnaireVersionId: versionId,
+        position,
+        axes: { create: question.axes.map((axis) => ({ axis })) },
+        options: {
+          create: question.options.map((option, i) => ({
+            text: option.text,
+            value: option.value,
+            evidence: option.evidence ?? null,
+            position: i,
+          })),
+        },
+      },
+      select: { id: true },
+    });
+    await this.createScores(tx, created.id, question);
+    return this.questionDetail(tx, created.id);
+  }
+
+  /**
+   * Reemplaza la pregunta completa. Primero quita opciones (con sus puntos) y
+   * ejes, así la base acepta cambiar la dimensión o el tipo.
+   */
+  private async replaceQuestion(
+    tx: Prisma.TransactionClient,
+    questionId: string,
+    question: QuestionWrite,
+  ): Promise<QuestionnaireQuestion> {
+    await tx.answerOption.deleteMany({ where: { questionId } });
+    await tx.questionAxis.deleteMany({ where: { questionId } });
+    await tx.question.update({
+      where: { id: questionId },
+      data: {
+        ...questionFields(question),
+        axes: { create: question.axes.map((axis) => ({ axis })) },
+        options: {
+          create: question.options.map((option, i) => ({
+            text: option.text,
+            value: option.value,
+            evidence: option.evidence ?? null,
+            position: i,
+          })),
+        },
+      },
+      select: { id: true },
+    });
+    await this.createScores(tx, questionId, question);
+    return this.questionDetail(tx, questionId);
+  }
+
+  private async createScores(
+    tx: Prisma.TransactionClient,
+    questionId: string,
+    question: QuestionWrite,
+  ): Promise<void> {
+    const scored = question.options.filter((o) => o.scores.length > 0);
+    if (scored.length === 0) return;
+    const options = await tx.answerOption.findMany({
+      where: { questionId },
+      select: { id: true, value: true },
+    });
+    const idByValue = new Map(options.map(({ id, value }) => [value, id]));
+    await tx.answerOptionScore.createMany({
+      data: scored.flatMap((option) =>
+        option.scores.map(({ axis, points }) => ({
+          answerOptionId: idByValue.get(option.value)!,
+          questionId,
+          axis,
+          points,
+        })),
+      ),
+    });
+  }
+
+  private async questionDetail(
+    tx: Prisma.TransactionClient,
+    questionId: string,
+  ): Promise<QuestionnaireQuestion> {
+    return toQuestion(
+      await tx.question.findUniqueOrThrow({
+        where: { id: questionId },
+        select: QUESTION_EDITOR_SELECT,
+      }),
+    );
+  }
+
+  private async versionDetail(
+    tx: Prisma.TransactionClient,
+    versionId: string,
+  ): Promise<QuestionnaireVersionDetail> {
+    return toVersionDetail(
+      await tx.questionnaireVersion.findUniqueOrThrow({
+        where: { id: versionId },
+        select: VERSION_DETAIL_SELECT,
+      }),
+    );
   }
 
   /**

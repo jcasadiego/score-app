@@ -94,6 +94,18 @@ export class RulesService {
   }
 
   /**
+   * Pesos de la versión activa (vacío si no hay versión activa o no tiene
+   * pesos). Con `tx`, dentro de la transacción de quien pregunta.
+   */
+  async getActiveWeights(tx?: Prisma.TransactionClient): Promise<Weight[]> {
+    const active = await (tx ?? this.prisma).ruleSetVersion.findFirst({
+      where: { status: RuleSetVersionStatus.ACTIVE },
+      select: { weights: WEIGHT_SELECT },
+    });
+    return active?.weights ?? [];
+  }
+
+  /**
    * Activa una versión sin pesos a nombre del sistema si no hay ninguna activa.
    * Solo para el adapter simulado, que no se admite en producción: así un
    * ambiente recién creado puede calcular sin pasar por el panel.

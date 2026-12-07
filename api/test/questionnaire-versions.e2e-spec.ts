@@ -11,10 +11,12 @@ import {
   SAMPLE_PREFIX,
   seedSampleQuestionnaire,
 } from '../prisma/sample-questionnaire';
+import { sampleWeights } from '../prisma/sample-rule-set';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/bootstrap';
 import { AppThrottlerGuard } from './../src/common/app-throttler.guard';
 import { PrismaService } from './../src/prisma/prisma.service';
+import { RulesService } from './../src/rules/rules.service';
 
 /**
  * "Un solo borrador por familia" es una regla sobre toda la tabla, y una versión
@@ -39,6 +41,26 @@ const choiceQuestion = (code: string, values = ['yes', 'no']) => ({
   helpText: 'Ejemplo de ayuda',
   required: true,
   options: values.map((value) => ({ value, text: `Opción ${value}` })),
+});
+
+/** Pregunta puntuable completa (PF-98): suma a Finanzas en los ejes dados. */
+const scoredQuestion = (
+  code: string,
+  axes: string[] = ['MATURITY'],
+  dimension = 'FINANCE',
+) => ({
+  ...choiceQuestion(code, ['low', 'high']),
+  dimension,
+  axes,
+  options: [
+    ['low', 1],
+    ['high', 5],
+  ].map(([value, points]) => ({
+    value,
+    text: `Opción ${value}`,
+    evidence: 'E3',
+    scores: axes.map((axis) => ({ axis, points })),
+  })),
 });
 
 const freeTextQuestion = (code: string) => ({
@@ -527,6 +549,214 @@ describe('Versiones del cuestionario (e2e, base propia)', () => {
       await expect(
         prisma.questionnaireVersion.delete({ where: { id: published.id } }),
       ).rejects.toThrow();
+    });
+  });
+
+  describe('puntaje de preguntas y opciones (PF-98)', () => {
+    let draftId: string;
+
+    beforeAll(async () => {
+      // El borrador vacío de EVENT que dejó la prueba de peticiones simultáneas.
+      draftId = (
+        await prisma.questionnaireVersion.findFirstOrThrow({
+          where: { family: 'EVENT', status: 'DRAFT' },
+          select: { id: true },
+        })
+      ).id;
+    });
+
+    it('guarda dimensión, ejes, evidencia y puntos, y el Revisor los ve', async () => {
+      const question = await addQuestion(
+        draftId,
+        scoredQuestion('cash', ['MATURITY', 'POTENTIAL']),
+      );
+      const { body } = await server()
+        .get(`${VERSIONS}/${draftId}`)
+        .set(as(reviewer))
+        .expect(200);
+      const saved = body.questions.find(
+        (q: { id: string }) => q.id === question.id,
+      );
+      expect(saved).toMatchObject({
+        dimension: 'FINANCE',
+        axes: ['MATURITY', 'POTENTIAL'],
+      });
+      expect(saved.options[1]).toMatchObject({
+        value: 'high',
+        evidence: 'E3',
+        scores: [
+          { axis: 'MATURITY', points: 5 },
+          { axis: 'POTENTIAL', points: 5 },
+        ],
+      });
+    });
+
+    it('editarla como informativa quita ejes, puntos y evidencia', async () => {
+      const question = await addQuestion(draftId, scoredQuestion('debt'));
+      const { body } = await server()
+        .put(`${VERSIONS}/${draftId}/questions/${question.id}`)
+        .set(as(approver))
+        .send(choiceQuestion('debt', ['low', 'high']))
+        .expect(200);
+      expect(body).toMatchObject({ dimension: null, axes: [] });
+      expect(
+        body.options.every((o: { evidence: unknown }) => !o.evidence),
+      ).toBe(true);
+      expect(
+        await prisma.answerOptionScore.count({
+          where: { questionId: question.id },
+        }),
+      ).toBe(0);
+      await server()
+        .delete(`${VERSIONS}/${draftId}/questions/${question.id}`)
+        .set(as(approver))
+        .expect(204);
+    });
+
+    it.each([
+      [
+        'texto libre con dimensión',
+        { ...freeTextQuestion('libre'), dimension: 'DATA', axes: ['MATURITY'] },
+      ],
+      [
+        'ejes sin dimensión',
+        { ...choiceQuestion('sindim'), axes: ['MATURITY'] },
+      ],
+      [
+        'puntos en un eje que la pregunta no tiene',
+        {
+          ...scoredQuestion('ajeno'),
+          options: scoredQuestion('ajeno').options.map((o) => ({
+            ...o,
+            scores: [{ axis: 'POTENTIAL', points: 3 }],
+          })),
+        },
+      ],
+      [
+        'puntos fuera de 1–5',
+        {
+          ...scoredQuestion('rango'),
+          options: scoredQuestion('rango').options.map((o) => ({
+            ...o,
+            scores: [{ axis: 'MATURITY', points: 6 }],
+          })),
+        },
+      ],
+      [
+        'evidencia fuera del catálogo',
+        {
+          ...scoredQuestion('evid'),
+          options: scoredQuestion('evid').options.map((o) => ({
+            ...o,
+            evidence: 'E9',
+          })),
+        },
+      ],
+      [
+        'dimensión fuera del catálogo',
+        scoredQuestion('dimx', ['MATURITY'], 'X'),
+      ],
+    ])('rechaza %s con 400', async (_, question) => {
+      const { body } = await server()
+        .post(`${VERSIONS}/${draftId}/questions`)
+        .set(as(approver))
+        .send(question)
+        .expect(400);
+      expect(body.code).toBe('VALIDATION_FAILED');
+    });
+
+    it('no publica con puntaje incompleto y dice qué falta (422)', async () => {
+      const incomplete = await addQuestion(draftId, {
+        ...scoredQuestion('partial'),
+        options: scoredQuestion('partial').options.map((o, i) =>
+          i === 0 ? { ...o, evidence: null, scores: [] } : o,
+        ),
+      });
+      const { body } = await server()
+        .post(`${VERSIONS}/${draftId}/publication`)
+        .set(as(approver))
+        .expect(422);
+      expect(body.code).toBe('QUESTIONNAIRE_SCORING_INCOMPLETE');
+      expect(body.errors.map((e: { code: string }) => e.code)).toEqual([
+        'POINTS_REQUIRED',
+        'EVIDENCE_REQUIRED',
+      ]);
+      await server()
+        .put(`${VERSIONS}/${draftId}/questions/${incomplete.id}`)
+        .set(as(approver))
+        .send(scoredQuestion('partial'))
+        .expect(200);
+    });
+
+    it('con pesos activos, exige preguntas en cada dimensión con peso', async () => {
+      // Pesos válidos: en EVENT solo pesa Finanzas, en los dos ejes.
+      const rules = app.get(RulesService);
+      const weights = sampleWeights().map((w) =>
+        w.profile === 'EVENT'
+          ? { ...w, value: w.dimension === 'FINANCE' ? 100 : 0 }
+          : w,
+      );
+      const draft = await rules.createDraft(approver.id);
+      await rules.replaceWeights(draft.number, weights, approver.id);
+      await rules.activate(draft.number, approver.id);
+
+      const cash = await prisma.question.findFirstOrThrow({
+        where: { questionnaireVersionId: draftId, code: 'cash' },
+      });
+      await server()
+        .put(`${VERSIONS}/${draftId}/questions/${cash.id}`)
+        .set(as(approver))
+        .send(scoredQuestion('cash', ['MATURITY']))
+        .expect(200);
+      const { body } = await server()
+        .post(`${VERSIONS}/${draftId}/publication`)
+        .set(as(approver))
+        .expect(422);
+      expect(
+        body.errors.map((e: { code: string; field: string }) => [
+          e.code,
+          e.field,
+        ]),
+      ).toEqual([['DIMENSION_NOT_COVERED', 'EVENT.POTENTIAL.FINANCE']]);
+    });
+
+    it('completa, publica, queda inmutable y el borrador siguiente copia el puntaje', async () => {
+      await addQuestion(draftId, scoredQuestion('growth', ['POTENTIAL']));
+      await server()
+        .post(`${VERSIONS}/${draftId}/publication`)
+        .set(as(approver))
+        .expect(200);
+
+      const published = await prisma.question.findFirstOrThrow({
+        where: { questionnaireVersionId: draftId, code: 'growth' },
+        include: { options: true },
+      });
+      await expect(
+        prisma.answerOptionScore.updateMany({
+          where: { questionId: published.id },
+          data: { points: 1 },
+        }),
+      ).rejects.toThrow();
+      await expect(
+        prisma.questionAxis.deleteMany({ where: { questionId: published.id } }),
+      ).rejects.toThrow();
+
+      const next = await newDraft('EVENT');
+      const { body } = await server()
+        .get(`${VERSIONS}/${next.id}`)
+        .set(as(approver))
+        .expect(200);
+      const growth = body.questions.find(
+        (q: { code: string }) => q.code === 'growth',
+      );
+      expect(growth).toMatchObject({
+        dimension: 'FINANCE',
+        axes: ['POTENTIAL'],
+      });
+      expect(growth.options[0]).toMatchObject({
+        evidence: 'E3',
+        scores: [{ axis: 'POTENTIAL', points: 1 }],
+      });
     });
   });
 

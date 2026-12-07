@@ -433,6 +433,9 @@ model AnswerOption {
 
 /// Eje al que suma una pregunta con dimensión (PF-98): Madurez, Potencial o
 /// los dos. Un trigger exige que la pregunta tenga dimensión y no sea `FREE_TEXT`.
+// Cascade (excepción a `onDelete: Restrict`): el puntaje es configuración de
+// la pregunta en un borrador y se reemplaza con ella; lo publicado lo protegen
+// los triggers de inmutabilidad.
 model QuestionAxis {
   questionId String      @map("question_id")
   question   Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)

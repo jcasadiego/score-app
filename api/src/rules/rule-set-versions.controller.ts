@@ -44,8 +44,9 @@ interface RequestWithUser extends Request {
 
 /**
  * Pesos del motor desde `apps/panel` (PF-96). Ver: Revisor y Aprobador. Crear,
- * editar, descartar y activar: solo Aprobador (CLAUDE.md, 5.3). Sin datos
- * personales, así que las lecturas no se auditan. Los pesos son metodología
+ * editar, descartar y activar: solo Aprobador (CLAUDE.md, 5.3). Las lecturas
+ * solo traen el nombre de quien creó o activó cada versión (equipo interno),
+ * como en el cuestionario, así que no se auditan. Los pesos son metodología
  * confidencial: nada de esto sale a `apps/diagnostico`, al informe ni al sitio.
  */
 @ApiTags('rule-set-versions')

@@ -1,30 +1,40 @@
 @import "tailwindcss";
 
 /*
- * Tokens de marca. El sitio todavía no definió colores ni tipografía: este es un
- * tema neutro, y cambiarlo es cambiar solo estos valores. Cada par de texto y
- * fondo cumple el contraste AA de WCAG 2.2 (4.5:1 o más).
+ * Tokens de marca: manual de identidad de Music Finance (negro y grises) con el
+ * tema oscuro del sitio público aprobado (`score-sitio/version-c`), del que esta
+ * app es la continuación. Paleta, contraste y usos del logo en `docs/marca.md`.
+ * Cada par de texto y fondo cumple el contraste AA de WCAG 2.2 (4.5:1 o más; 3:1
+ * los bordes de los campos). Los colores de estado (error, éxito) no son de
+ * marca: se quedan porque avisan.
  */
 @theme {
-  --color-brand: #3a4fd8;
-  --color-brand-strong: #2c3db0;
-  --color-on-brand: #ffffff;
-  --color-ink: #1f2937;
-  --color-ink-muted: #4b5563;
-  --color-surface: #ffffff;
-  --color-canvas: #f6f7f9;
-  --color-line: #d1d5db;
-  --color-line-strong: #6b7280;
-  --color-danger: #b42318;
-  --color-danger-soft: #fef3f2;
-  --color-success: #067647;
-  --color-success-soft: #ecfdf3;
-  --color-focus: #3a4fd8;
-  --font-sans: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #ffffff;
+  --color-brand-strong: #e6e7e8;
+  --color-on-brand: #000000;
+  --color-ink: #f5f5f5;
+  --color-ink-muted: #b5b7ba;
+  --color-surface: #111111;
+  --color-canvas: #050505;
+  --color-line: #262627;
+  --color-line-strong: #6d6e70;
+  --color-card-top: #151515;
+  --color-card-bottom: #0a0a0a;
+  --color-danger: #fda4af;
+  --color-danger-soft: #2a1215;
+  --color-success: #86efac;
+  --color-success-soft: #0d2417;
+  --color-focus: #ffffff;
+  --font-sans: var(--font-questrial), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-quicksand), var(--font-questrial), ui-sans-serif,
+    system-ui, sans-serif;
+  /* Radios del sitio: campos de 14 px y tarjetas de 28 px. */
+  --radius-lg: 0.875rem;
+  --radius-2xl: 1.75rem;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
@@ -56,9 +66,65 @@ progress::-moz-progress-bar {
   background: var(--color-brand);
 }
 
+/*
+ * Elementos gráficos del manual, como en el sitio: franja con el patrón de rayos
+ * a la izquierda (solo en pantallas anchas) y barras de ecualizador al pie. Son
+ * decorativos (`aria-hidden`) y muy tenues para no competir con el contenido.
+ */
+.brand-boltband {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  width: 64px;
+  background-image: url("/brand/bolt-pattern.png");
+  background-size: 240px auto;
+  opacity: 0.14;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    180deg,
+    transparent,
+    #000 18%,
+    #000 82%,
+    transparent
+  );
+  animation: brand-boltmove 26s linear infinite;
+}
+
+.brand-eq {
+  height: 72px;
+  background-image: url("/brand/eq.png");
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-position: bottom center;
+  opacity: 0.08;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 15%,
+    #000 85%,
+    transparent
+  );
+}
+
+@keyframes brand-boltmove {
+  to {
+    background-position: 0 -404px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .brand-boltband {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
     transition: none !important;
+  }
+  .brand-boltband {
+    animation: none;
   }
 }

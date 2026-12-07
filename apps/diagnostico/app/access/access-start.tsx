@@ -47,7 +47,7 @@ export function AccessStart() {
   if (token === "") {
     return (
       <main className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold sm:text-3xl">
+        <h1 className="font-display text-3xl font-normal tracking-tight sm:text-4xl">
           El enlace está incompleto
         </h1>
         <Card>
@@ -68,7 +68,7 @@ export function AccessStart() {
 
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold sm:text-3xl">
+      <h1 className="font-display text-3xl font-normal tracking-tight sm:text-4xl">
         Te damos la bienvenida a tu diagnóstico SCORE
       </h1>
       <Card>

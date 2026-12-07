@@ -66,7 +66,7 @@ export function ReviewStep({
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-xl font-semibold leading-snug sm:text-2xl"
+          className="font-display text-xl font-medium leading-snug sm:text-2xl"
         >
           Revisa tus respuestas
         </h1>

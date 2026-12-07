@@ -33,7 +33,7 @@ export default function ErrorPage({
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-2xl font-semibold outline-none sm:text-3xl"
+        className="font-display text-3xl font-normal tracking-tight outline-none sm:text-4xl"
       >
         No pudimos cargar esta página
       </h1>

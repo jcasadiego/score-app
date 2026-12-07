@@ -62,7 +62,7 @@ export function QuestionStep({
       ref={headingRef}
       tabIndex={-1}
       id={`${base}-title`}
-      className="text-xl font-semibold leading-snug sm:text-2xl"
+      className="font-display text-xl font-medium leading-snug sm:text-2xl"
     >
       {question.text}
       <RequiredTag required={question.required} />

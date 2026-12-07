@@ -20,7 +20,7 @@ export default async function DiagnosticPage() {
     if (result.status === 401) redirect(ROUTES.sessionEnded);
     return (
       <main className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Tu diagnóstico</h1>
+        <h1 className="font-display text-3xl font-normal tracking-tight">Tu diagnóstico</h1>
         <Alert tone="danger" announce title="No pudimos cargar tu diagnóstico">
           {result.message} Recarga la página en unos segundos.
         </Alert>

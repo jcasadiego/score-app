@@ -56,6 +56,21 @@ describe('dimensionsOf', () => {
       }),
     ).toEqual({ maturity: 3.2, alerts: [] });
   });
+
+  it('de las alertas del motor solo manda el código y el tipo', () => {
+    expect(
+      resultForAi({
+        alerts: [
+          {
+            code: 'COH-01',
+            type: 'COHERENCE',
+            description: 'Lógica de la regla',
+            questions: ['fin_f01_01'],
+          },
+        ],
+      }),
+    ).toEqual({ alerts: [{ code: 'COH-01', type: 'COHERENCE' }] });
+  });
 });
 
 describe('esquema de la respuesta de la IA (OWASP LLM05)', () => {

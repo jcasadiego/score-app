@@ -56,9 +56,20 @@ const NOT_FOR_AI = [
   'coverage',
 ];
 
-/** Lo que la IA recibe del resultado del motor. */
+/**
+ * Lo que la IA recibe del resultado del motor. De las alertas del motor
+ * interno, solo el código y el tipo: la descripción explica la lógica de cada
+ * regla, que es metodología confidencial (decisión de José, 2026-12-07). El
+ * panel sí la muestra completa.
+ */
 export function resultForAi(output: unknown): Record<string, unknown> {
   const result = { ...(output as Record<string, unknown>) };
   for (const key of NOT_FOR_AI) delete result[key];
+  if (Array.isArray(result.alerts)) {
+    result.alerts = result.alerts.map((alert: unknown) => {
+      const { code, type } = (alert ?? {}) as Record<string, unknown>;
+      return { code, type };
+    });
+  }
   return result;
 }

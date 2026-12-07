@@ -186,7 +186,9 @@ En QA y PROD la API no se conecta como dueña del esquema:
       empresa o profesional, PF-26) y un cuestionario sin puntaje quedan
       `FAILED` con un mensaje propio (`ScoringInputError`). La salida no lleva
       pesos, umbrales ni contribuciones: la leen el panel, los flags y la IA
-      del informe. Equivalencia con la referencia en Python probada sobre sus
+      del informe. A la IA no le llegan las marcas de la metodología ni la
+      cobertura, y de las alertas solo el código y el tipo
+      (`resultForAi`, `src/reports/report-dimensions.ts`). Equivalencia con la referencia en Python probada sobre sus
       14 casos ficticios (`test/scoring-reference/`; los fixtures se generan a
       mano con `generate_fixtures.py`, nunca en CI).
     - PF-26 cierra el motor con la metodología definitiva.

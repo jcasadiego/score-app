@@ -7,6 +7,7 @@ import {
   sampleDataAllowed,
   seedSampleQuestionnaire,
 } from './sample-questionnaire';
+import { seedSampleRuleSet } from './sample-rule-set';
 
 /**
  * Crea el primer usuario ADMIN si todavía no existe. Necesario porque
@@ -15,7 +16,8 @@ import {
  * Idempotente: si el email ya existe, no le toca el password.
  *
  * Fuera de producción carga además el cuestionario de prueba
- * (`sample-questionnaire.ts`), publicado a nombre de ese ADMIN.
+ * (`sample-questionnaire.ts`), publicado a nombre de ese ADMIN, y los pesos de
+ * ejemplo del motor (`sample-rule-set.ts`).
  */
 async function main() {
   const email = requireEnv('ADMIN_EMAIL');
@@ -52,8 +54,9 @@ async function main() {
 
   if (sampleDataAllowed(process.env)) {
     await seedSampleQuestionnaire(prisma, user.id);
+    await seedSampleRuleSet(prisma);
   } else {
-    console.log('Cuestionario de prueba: omitido en este entorno');
+    console.log('Cuestionario y pesos de prueba: omitidos en este entorno');
   }
 
   await prisma.$disconnect();

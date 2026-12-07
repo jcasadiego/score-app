@@ -89,9 +89,10 @@ Definido en `../../render.yaml`. Node 22, desde `apps/panel/`:
   (`app/(panel)/users/`), Leads (`app/(panel)/leads/`, lista con
   filtros y detalle en un `Drawer`), Diagnósticos
   (`app/(panel)/diagnostics/`, PF-18) y Cuestionario
-  (`app/(panel)/questionnaire/`, PF-14). Las llamadas a la api pasan por
-  `lib/api/client.ts`; un 400 o 409 conserva el `code` y la lista `errors`
-  de la api en `ApiError`.
+  (`app/(panel)/questionnaire/`, PF-14) y Pesos del motor
+  (`app/(panel)/weights/`, PF-96). Las llamadas a la api pasan por
+  `lib/api/client.ts`; un 400, 409 o 422 conserva el `code` y la lista
+  `errors` de la api en `ApiError`.
 - **Diagnósticos:**
   - `/diagnostics` lista con estado (también "Abandonado", que calcula la
     api), progreso, alertas abiertas del cálculo vigente y última actividad;
@@ -248,6 +249,20 @@ Definido en `../../render.yaml`. Node 22, desde `apps/panel/`:
     otra cosa le apagaría la voz. La tarjeta muestra "Acepta voz".
   - Publicar pide confirmación. Si falta algo, se muestra la lista `errors`
     de la api.
+- **Pesos del motor (PF-96):**
+  - `/weights` muestra una versión (por defecto el borrador; si no hay, la
+    activa; otra con `?version=N`) con una tabla por perfil: dimensiones en
+    filas, Madurez y Potencial en columnas y la suma de cada eje. Debajo, el
+    historial paginado (`?page=`) con quién creó y quién activó cada versión
+    ("Sistema" si fue el seed o el adapter simulado).
+  - Revisor y Aprobador lo ven. Solo el Aprobador crea el borrador (copia la
+    activa), edita los pesos, guarda, descarta y activa. Lo editado vive en
+    `components/rules/weights-editor.tsx` hasta guardar; tras guardar, la
+    página vuelve a montar el editor con lo del servidor.
+  - "Activar" pide confirmación y se habilita solo sin cambios pendientes y
+    con cada perfil y eje sumando 100. Si la api rechaza, se muestra el
+    detalle por perfil y eje. Los pesos son confidenciales: no salen del
+    panel.
 - Fechas con `components/local-date.tsx`: se formatean en la zona del
   navegador solo en el cliente, para no romper la hidratación.
 - Tema único en `lib/theme.ts` (colores, radio, fuente) aplicado por

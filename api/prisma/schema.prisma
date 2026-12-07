@@ -35,22 +35,91 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-/// Versión de reglas aplicada a un diagnóstico (requisito duro de P4).
-/// El contenido de las reglas es configuración, no código — vive en
-/// `content` mientras se define la especificación completa del
-/// cuestionario y su lógica.
-/// Versión de las reglas del motor. A lo sumo una activa (índice único parcial
-/// en la migración).
+/// Versión de las reglas del motor: hoy, sus pesos (PF-96). Un borrador se edita;
+/// al activarlo, la versión activa anterior queda retirada en la misma
+/// transacción. Una versión activa o retirada no cambia nunca (trigger en la
+/// base). A lo sumo una activa y un borrador (índice único parcial).
 model RuleSetVersion {
-  id        String   @id @default(cuid())
-  number    Int      @unique @default(autoincrement())
-  content   Json
-  active    Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id            String               @id @default(cuid())
+  number        Int                  @unique @default(autoincrement())
+  status        RuleSetVersionStatus @default(DRAFT)
+  /// Pesos experimentales de la transferencia técnica, solo para desarrollo y
+  /// QA (`prisma/sample-rule-set.ts`). Nunca existe en producción.
+  isSample      Boolean              @default(false) @map("is_sample")
+  /// Nulo si la creó el sistema (seed, adapter simulado).
+  createdById   String?              @map("created_by_id")
+  createdBy     User?                @relation("RuleSetVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  activatedAt   DateTime?            @map("activated_at") @db.Timestamptz(3)
+  /// Nulo si la activó el sistema.
+  activatedById String?              @map("activated_by_id")
+  activatedBy   User?                @relation("RuleSetVersionActivatedBy", fields: [activatedById], references: [id], onDelete: Restrict)
+  retiredAt     DateTime?            @map("retired_at") @db.Timestamptz(3)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  weights      RuleSetWeight[]
   calculations Calculation[]
 
+  @@index([createdById])
+  @@index([activatedById])
   @@map("rule_set_versions")
+}
+
+/// Un peso del motor: perfil × dimensión × eje, entero de 0 a 100. Los de cada
+/// perfil y eje suman 100 en una versión activa (lo valida la API al activar).
+/// La llave primaria empieza por la versión: sirve de índice de la FK.
+/// Metodología confidencial: nunca sale del panel.
+model RuleSetWeight {
+  ruleSetVersionId String           @map("rule_set_version_id")
+  ruleSetVersion   RuleSetVersion   @relation(fields: [ruleSetVersionId], references: [id], onDelete: Restrict)
+  profile          ScoringProfile
+  dimension        ScoringDimension
+  axis             ScoringAxis
+  value            Int
+
+  @@id([ruleSetVersionId, profile, dimension, axis])
+  @@map("rule_set_weights")
+}
+
+enum RuleSetVersionStatus {
+  DRAFT
+  ACTIVE
+  RETIRED
+
+  @@map("rule_set_version_status")
+}
+
+/// Perfil de puntaje. B2B se divide en empresa y profesional.
+enum ScoringProfile {
+  PROJECT
+  B2B_COMPANY
+  B2B_PROFESSIONAL
+  CATALOG
+  EVENT
+
+  @@map("scoring_profile")
+}
+
+enum ScoringDimension {
+  STRATEGY
+  PRODUCT
+  OPERATIONS
+  FINANCE
+  LEGAL
+  MARKET
+  AUDIENCE
+  RELATIONSHIPS
+  DATA
+  REVENUE
+
+  @@map("scoring_dimension")
+}
+
+enum ScoringAxis {
+  MATURITY
+  POTENTIAL
+
+  @@map("scoring_axis")
 }
 
 /// Matriz de permisos en CLAUDE.md, sección 5.3.
@@ -118,6 +187,8 @@ model User {
 
   createdQuestionnaireVersions   QuestionnaireVersion[]  @relation("QuestionnaireVersionCreatedBy")
   publishedQuestionnaireVersions QuestionnaireVersion[]  @relation("QuestionnaireVersionPublishedBy")
+  createdRuleSetVersions         RuleSetVersion[]        @relation("RuleSetVersionCreatedBy")
+  activatedRuleSetVersions       RuleSetVersion[]        @relation("RuleSetVersionActivatedBy")
   createdDiagnostics             Diagnostic[]
   issuedAccessLinks              AccessLink[]
   requestedCalculations          Calculation[]

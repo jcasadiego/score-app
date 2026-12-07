@@ -6,11 +6,9 @@ import { SimulatedScoringEngineAdapter } from './simulated-scoring-engine.adapte
 const rules = (active: { number: number } | null) =>
   ({
     getActiveVersion: vi.fn().mockResolvedValue(active),
-    createVersion: vi.fn().mockResolvedValue({ number: 7 }),
-    activateVersion: vi.fn().mockResolvedValue([]),
+    ensureSystemActiveVersion: vi.fn().mockResolvedValue(active ? null : 7),
   }) as unknown as RulesService & {
-    createVersion: ReturnType<typeof vi.fn>;
-    activateVersion: ReturnType<typeof vi.fn>;
+    ensureSystemActiveVersion: ReturnType<typeof vi.fn>;
   };
 
 const INPUT: ScoringInput = {
@@ -72,18 +70,16 @@ describe('SimulatedScoringEngineAdapter', () => {
     );
   });
 
-  it('sin una versión de reglas activa, registra y activa la simulada al iniciar', async () => {
+  it('al iniciar se asegura de que haya una versión activa', async () => {
     const service = rules(null);
     await new SimulatedScoringEngineAdapter(service).onModuleInit();
-    expect(service.createVersion).toHaveBeenCalledWith(
-      expect.objectContaining({ simulated: true }),
-    );
-    expect(service.activateVersion).toHaveBeenCalledWith(7);
+    expect(service.ensureSystemActiveVersion).toHaveBeenCalledTimes(1);
   });
 
-  it('con una versión activa no registra otra', async () => {
-    const service = rules({ number: 3 });
-    await new SimulatedScoringEngineAdapter(service).onModuleInit();
-    expect(service.createVersion).not.toHaveBeenCalled();
+  it('sin una versión activa al calcular, falla', async () => {
+    const adapter = new SimulatedScoringEngineAdapter(rules(null));
+    await expect(adapter.evaluate(INPUT)).rejects.toThrow(
+      'No hay una versión de reglas activa.',
+    );
   });
 });

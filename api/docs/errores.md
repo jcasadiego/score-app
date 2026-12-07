@@ -84,6 +84,9 @@ Un código publicado no cambia de significado.
 | `NO_CONFIRMED_PAYMENT` | 409 | Se pidió activar el diagnóstico de un lead sin pagos confirmados. |
 | `LEAD_PAYMENTS_CHANGED` | 412 | Se confirmó otro pago del lead desde que se leyó su resumen: hay que volver a cargarlo antes de activar. |
 | `AI_TASK_FAILED` | 503 | La IA no respondió o respondió algo que no cumple la forma pedida. No se guardó nada; queda en `ai_call_logs` y se puede reintentar. |
+| `RULE_SET_DRAFT_EXISTS` | 409 | Ya hay un borrador de pesos abierto: hay que activarlo o descartarlo antes de crear otro (PF-96). |
+| `RULE_SET_VERSION_NOT_DRAFT` | 409 | La versión de pesos está activa o retirada: no se edita, no se descarta ni se vuelve a activar. |
+| `RULE_SET_VERSION_INVALID` | 422 | El borrador de pesos no se puede activar; `errors` trae cada perfil y eje con problema (`field` = `PROFILE.AXIS`, o `PROFILE.AXIS.DIMENSION` para un peso fuera de rango; `code` = `WEIGHT_MISSING`, `WEIGHT_OUT_OF_RANGE` o `AXIS_TOTAL_NOT_100`). |
 | `SERVICE_UNAVAILABLE` | 503 | La API o una dependencia no está disponible. |
 
 Otro estado HTTP sin código propio recibe su frase en `UPPER_SNAKE_CASE`.

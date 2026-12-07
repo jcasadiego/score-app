@@ -37,8 +37,8 @@ echo "start-qa: aplicando los permisos del rol de la API"
 node dist/scripts/db-app-role.js
 
 # Con el rol de la API (DATABASE_URL). Idempotente: no duplica el Aprobador
-# ni el cuestionario de prueba.
-echo "start-qa: sembrando el primer Aprobador y el cuestionario de prueba"
+# ni el cuestionario ni los pesos de prueba.
+echo "start-qa: sembrando el primer Aprobador, el cuestionario y los pesos de prueba"
 node dist/prisma/seed.js
 
 # La API no hereda la credencial de migraciones: el proceso que atiende

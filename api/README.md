@@ -428,9 +428,21 @@ En QA y PROD la API no se conecta como dueña del esquema:
   seed` solo con `APP_ENV` en `development` o `qa` (o sin `APP_ENV` y con
   `NODE_ENV=development`); es idempotente. Para reemplazarlo, se publica el
   cuestionario oficial como una versión nueva.
-- `src/rules/` — versión de reglas aplicada a cada caso (requisito
-  duro). El contenido de las reglas vive en una columna `jsonb`, no en
-  código.
+- `src/rules/` — versiones de las reglas del motor: hoy, sus pesos (PF-96).
+  Catálogo fijo en `rule-set-catalog.ts` (5 perfiles × 10 dimensiones × 2 ejes
+  = 100 pesos), un peso por fila en `rule_set_weights`. Rutas en
+  `/rule-set-versions`: ver, Revisor y Aprobador; crear el borrador (copia los
+  pesos de la activa), reemplazar sus pesos (`PUT /:number/weights`),
+  descartarlo y activarlo, solo Aprobador. Se guarda incompleto; activar exige
+  los 100 pesos, enteros de 0 a 100, y que cada perfil y eje sume 100 (si no,
+  422 con el detalle), y retira la activa en la misma transacción. Una versión
+  activa o retirada no cambia (trigger). Activar no recalcula: cada cálculo
+  guarda su versión. El adapter simulado activa una versión sin pesos a nombre
+  del sistema si no hay ninguna activa.
+- `prisma/sample-rule-set.ts` — pesos de **ejemplo** (los experimentales de la
+  transferencia técnica, `isSample`). Los carga el seed con las mismas
+  condiciones que el cuestionario de prueba y los activa; si ya existió una
+  versión de ejemplo, no hace nada.
 - `POST /auth/refresh` renueva el JWT de una sesión en uso. El token conserva
   `authAt` (momento del login) y nunca vence después de
   `authAt + JWT_MAX_SESSION_SECONDS`. No hay refresh tokens: `JwtStrategy`

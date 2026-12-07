@@ -41,6 +41,10 @@ function menuItems(role: string) {
       key: "/questionnaire",
       label: <Link href="/questionnaire">Cuestionario</Link>,
     },
+    {
+      key: "/weights",
+      label: <Link href="/weights">Pesos del motor</Link>,
+    },
     ...(role === "ADMIN"
       ? [
           { key: "/payments", label: <Link href="/payments">Pagos</Link> },

@@ -86,6 +86,16 @@ async function buildError(
       body?.code,
     );
   }
+  // Datos bien formados que no cumplen una regla (p. ej. pesos que no suman
+  // 100): el detalle por campo dice qué corregir.
+  if (response.status === 422) {
+    return new ApiError(
+      422,
+      body?.detail ?? GENERIC_ERROR_MESSAGE,
+      body?.code,
+      errors,
+    );
+  }
   if (response.status === 404) {
     return new ApiError(404, messages.notFound, body?.code);
   }

@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../generated/prisma/client';
+import { SAMPLE_SCORED_QUESTIONS } from './sample-scoring-bank';
 
 /**
  * Cuestionario de PRUEBA (PF-12), solo para desarrollo y QA mientras el cliente
@@ -9,7 +10,7 @@ import type { PrismaClient } from '../generated/prisma/client';
  */
 
 type SampleType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'FREE_TEXT';
-type SampleFamily = 'PROJECT' | 'B2B' | 'CATALOG' | 'EVENT';
+export type SampleFamily = 'PROJECT' | 'B2B' | 'CATALOG' | 'EVENT';
 
 export interface SampleQuestion {
   code: string;
@@ -23,6 +24,21 @@ export interface SampleQuestion {
 }
 
 export const SAMPLE_PREFIX = '[Prueba] ';
+
+/**
+ * Opciones de las preguntas puntuables de prueba (PF-98): `[value, texto,
+ * puntos]`. Evidencia E3 en todas (declarado con certeza).
+ */
+export const SAMPLE_LEVELS: [string, string, number][] = [
+  ['level_1', 'Nivel 1 de 5 (el más bajo)', 1],
+  ['level_2', 'Nivel 2 de 5', 2],
+  ['level_3', 'Nivel 3 de 5', 3],
+  ['level_4', 'Nivel 4 de 5', 4],
+  ['level_5', 'Nivel 5 de 5 (el más alto)', 5],
+];
+export const SAMPLE_LEVEL_EVIDENCE = 'E3';
+const SAMPLE_LEVEL_HELP =
+  'Elige el nivel que mejor describe la situación actual.';
 
 const YES_PARTIAL_NO: [string, string][] = [
   ['yes', 'Sí'],
@@ -339,9 +355,12 @@ export function sampleDataAllowed(env: NodeJS.ProcessEnv): boolean {
 }
 
 /**
- * Carga una versión publicada de prueba por familia. Idempotente: una familia
- * que ya tiene su versión de prueba no se toca, ni tampoco una con un borrador
- * abierto (solo puede haber uno).
+ * Carga una versión publicada de prueba por familia: las preguntas
+ * informativas de `SAMPLE_QUESTIONNAIRE` y, después, las puntuables de
+ * `SAMPLE_SCORED_QUESTIONS` (PF-98). Idempotente: una familia que ya tiene una
+ * versión de prueba con puntaje no se toca, ni tampoco una con un borrador
+ * abierto (solo puede haber uno). Una versión de prueba anterior a PF-98 (sin
+ * puntaje) queda y se publica otra encima.
  */
 export async function seedSampleQuestionnaire(
   prisma: PrismaClient,
@@ -351,9 +370,14 @@ export async function seedSampleQuestionnaire(
     SampleFamily,
     SampleQuestion[],
   ][]) {
+    const scored = SAMPLE_SCORED_QUESTIONS[family];
     const [sample, draft] = await Promise.all([
       prisma.questionnaireVersion.findFirst({
-        where: { family, isSample: true },
+        where: {
+          family,
+          isSample: true,
+          questions: { some: { dimension: { not: null } } },
+        },
         select: { versionNumber: true },
       }),
       prisma.questionnaireVersion.findFirst({
@@ -408,6 +432,41 @@ export async function seedSampleQuestionnaire(
         },
         select: { id: true, versionNumber: true },
       });
+      for (const [i, question] of scored.entries()) {
+        const { id, options } = await tx.question.create({
+          data: {
+            questionnaireVersionId: created.id,
+            code: question.code,
+            text: SAMPLE_PREFIX + question.text,
+            type: 'SINGLE_CHOICE',
+            helpText: SAMPLE_LEVEL_HELP,
+            required: false,
+            position: questions.length + i,
+            dimension: question.dimension,
+            axes: { create: question.axes.map((axis) => ({ axis })) },
+            options: {
+              create: SAMPLE_LEVELS.map(([value, text], position) => ({
+                value,
+                text,
+                position,
+                evidence: SAMPLE_LEVEL_EVIDENCE,
+              })),
+            },
+          },
+          select: { id: true, options: { select: { id: true, value: true } } },
+        });
+        const points = new Map(SAMPLE_LEVELS.map(([value, , p]) => [value, p]));
+        await tx.answerOptionScore.createMany({
+          data: options.flatMap((option) =>
+            question.axes.map((axis) => ({
+              answerOptionId: option.id,
+              questionId: id,
+              axis,
+              points: points.get(option.value)!,
+            })),
+          ),
+        });
+      }
       await tx.questionnaireVersion.update({
         where: { id: created.id },
         data: {
@@ -425,7 +484,7 @@ export async function seedSampleQuestionnaire(
           data: {
             family,
             versionNumber: created.versionNumber,
-            questionCount: questions.length,
+            questionCount: questions.length + scored.length,
             sample: true,
           },
         },

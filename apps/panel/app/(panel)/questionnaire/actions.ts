@@ -16,6 +16,15 @@ import {
 } from "@/lib/api/questionnaire";
 import { isFamily } from "@/lib/leads/labels";
 import {
+  AXES,
+  isAxis,
+  isDimension,
+  isEvidence,
+  POINTS_MAX,
+  POINTS_MIN,
+  type ScoringAxis,
+} from "@/lib/rules/labels";
+import {
   FREE_TEXT_MAX_LENGTH,
   isQuestionType,
   MAX_OPTIONS,
@@ -62,19 +71,40 @@ function toQuestionInput(raw: unknown): QuestionInput | null {
   ) {
     return null;
   }
-  const options = q.options.map((o) =>
-    typeof o === "object" && o !== null
-      ? {
-          text: String((o as Record<string, unknown>).text ?? ""),
-          value: String((o as Record<string, unknown>).value ?? ""),
-        }
-      : { text: "", value: "" },
-  );
+  const isFreeText = q.type === "FREE_TEXT";
+  const dimension = !isFreeText && isDimension(q.dimension) ? q.dimension : null;
+  const axes: ScoringAxis[] =
+    dimension && Array.isArray(q.axes)
+      ? AXES.filter((axis) => (q.axes as unknown[]).includes(axis))
+      : [];
+  const options = q.options.map((raw) => {
+    const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<
+      string,
+      unknown
+    >;
+    const scores = Array.isArray(o.scores)
+      ? o.scores.flatMap((s) => {
+          const score = (s ?? {}) as Record<string, unknown>;
+          return isAxis(score.axis) &&
+            axes.includes(score.axis) &&
+            Number.isInteger(score.points) &&
+            (score.points as number) >= POINTS_MIN &&
+            (score.points as number) <= POINTS_MAX
+            ? [{ axis: score.axis, points: score.points as number }]
+            : [];
+        })
+      : [];
+    return {
+      text: String(o.text ?? ""),
+      value: String(o.value ?? ""),
+      evidence: dimension && isEvidence(o.evidence) ? o.evidence : null,
+      scores: dimension ? scores : [],
+    };
+  });
   const helpText =
     typeof q.helpText === "string" && q.helpText.trim()
       ? q.helpText.trim()
       : undefined;
-  const isFreeText = q.type === "FREE_TEXT";
   const maxLength =
     isFreeText &&
     Number.isInteger(q.maxLength) &&
@@ -90,6 +120,8 @@ function toQuestionInput(raw: unknown): QuestionInput | null {
     required: q.required,
     maxLength,
     allowsVoice: isFreeText && q.allowsVoice === true,
+    dimension,
+    axes,
     options: isFreeText ? [] : options,
   };
 }

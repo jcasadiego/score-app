@@ -122,6 +122,18 @@ enum ScoringAxis {
   @@map("scoring_axis")
 }
 
+/// Nivel de evidencia de una opción del cuestionario (PF-98): escala fija del
+/// motor, de E1 (más débil) a E5. El valor de cada nivel vive en el código.
+enum EvidenceLevel {
+  E1
+  E2
+  E3
+  E4
+  E5
+
+  @@map("evidence_level")
+}
+
 /// Matriz de permisos en CLAUDE.md, sección 5.3.
 enum UserRole {
   /// Aprobador: puede hacer todo.
@@ -379,8 +391,13 @@ model Question {
   /// `FREE_TEXT` (CHECK en la migración). Queda fijo al publicar.
   allowsVoice            Boolean              @default(false) @map("allows_voice")
   position               Int
+  /// Dimensión a la que suma (PF-98). Sin dimensión la pregunta es informativa:
+  /// queda en el caso pero no entra al cálculo. Nunca en `FREE_TEXT` (CHECK).
+  /// Metodología confidencial: no sale hacia `apps/diagnostico`.
+  dimension              ScoringDimension?
 
   options       AnswerOption[]
+  axes          QuestionAxis[]
   answers       Answer[]
   flagQuestions FlagQuestion[]
 
@@ -393,14 +410,17 @@ model Question {
 
 /// Opción de una pregunta de selección. `value` es estable entre versiones.
 model AnswerOption {
-  id         String   @id @default(cuid())
-  questionId String   @map("question_id")
-  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  text       String   @db.VarChar(300)
-  value      String   @db.VarChar(64)
+  id         String         @id @default(cuid())
+  questionId String         @map("question_id")
+  question   Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String         @db.VarChar(300)
+  value      String         @db.VarChar(64)
   position   Int
+  /// Nivel de evidencia de la opción (PF-98), solo en preguntas con dimensión.
+  evidence   EvidenceLevel?
 
   selections AnswerSelection[]
+  scores     AnswerOptionScore[]
 
   correctionSelections AnswerCorrectionSelection[]
 
@@ -409,6 +429,38 @@ model AnswerOption {
   /// elegir opciones de su propia pregunta.
   @@unique([id, questionId])
   @@map("answer_options")
+}
+
+/// Eje al que suma una pregunta con dimensión (PF-98): Madurez, Potencial o
+/// los dos. Un trigger exige que la pregunta tenga dimensión y no sea `FREE_TEXT`.
+// Cascade (excepción a `onDelete: Restrict`): el puntaje es configuración de
+// la pregunta en un borrador y se reemplaza con ella; lo publicado lo protegen
+// los triggers de inmutabilidad.
+model QuestionAxis {
+  questionId String      @map("question_id")
+  question   Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  axis       ScoringAxis
+
+  scores AnswerOptionScore[]
+
+  @@id([questionId, axis])
+  @@map("question_axes")
+}
+
+/// Puntos (1–5, CHECK) que vale una opción en un eje de su pregunta (PF-98).
+/// Las FK compuestas garantizan que el eje sea de la misma pregunta.
+model AnswerOptionScore {
+  answerOptionId String       @map("answer_option_id")
+  questionId     String       @map("question_id")
+  axis           ScoringAxis
+  points         Int
+  option         AnswerOption @relation(fields: [answerOptionId, questionId], references: [id, questionId], onDelete: Cascade)
+  questionAxis   QuestionAxis @relation(fields: [questionId, axis], references: [questionId, axis], onDelete: Cascade)
+
+  @@id([answerOptionId, axis])
+  @@index([answerOptionId, questionId])
+  @@index([questionId, axis])
+  @@map("answer_option_scores")
 }
 
 /// Estado guardado del diagnóstico. "Abandonado" no se guarda: es cualquier

@@ -206,14 +206,27 @@ describe('Cálculos del motor (e2e, base propia)', () => {
           .send(question)
           .expect(201)
       ).body as { id: string; options: { id: string; value: string }[] };
+    // Puntuable (PF-98): su puntaje viaja al motor en la entrada normalizada.
     const stage = await add({
       code: 'stage',
       text: '¿En qué etapa está?',
       type: 'SINGLE_CHOICE',
       required: true,
+      dimension: 'STRATEGY',
+      axes: ['MATURITY'],
       options: [
-        { value: 'idea', text: 'Idea' },
-        { value: 'released', text: 'Lanzado' },
+        {
+          value: 'idea',
+          text: 'Idea',
+          evidence: 'E3',
+          scores: [{ axis: 'MATURITY', points: 1 }],
+        },
+        {
+          value: 'released',
+          text: 'Lanzado',
+          evidence: 'E4',
+          scores: [{ axis: 'MATURITY', points: 4 }],
+        },
       ],
     });
     const story = await add({
@@ -264,6 +277,17 @@ describe('Cálculos del motor (e2e, base propia)', () => {
       family: 'PROJECT',
       questionnaireVersion: 1,
       answers: { stage: 'released', story: 'Un disco' },
+      // Solo las preguntas puntuables; el texto libre es informativo.
+      measurements: [
+        {
+          questionCode: 'stage',
+          dimension: 'STRATEGY',
+          axes: ['MATURITY'],
+          selections: [
+            { value: 'released', evidence: 'E4', points: { MATURITY: 4 } },
+          ],
+        },
+      ],
     });
 
     open();

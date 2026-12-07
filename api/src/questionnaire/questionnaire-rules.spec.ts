@@ -1,5 +1,18 @@
-import { QuestionType } from '../../generated/prisma/enums';
-import { publicationIssues, questionIssues } from './questionnaire-rules';
+import {
+  DiagnosticFamily,
+  EvidenceLevel,
+  QuestionType,
+  ScoringAxis,
+  ScoringDimension,
+  ScoringProfile,
+} from '../../generated/prisma/enums';
+import {
+  publicationIssues,
+  questionIssues,
+  scoringIssues,
+  type OptionShape,
+  type QuestionShape,
+} from './questionnaire-rules';
 
 const choice = (
   values: string[],
@@ -93,5 +106,210 @@ describe('publicationIssues', () => {
 
   it('vacío si está lista', () => {
     expect(publicationIssues([choice(['a', 'b'])])).toEqual([]);
+  });
+});
+
+describe('puntaje de una pregunta (PF-98)', () => {
+  const scored = (
+    over: Partial<QuestionShape> = {},
+    option: Partial<OptionShape> = {},
+  ): QuestionShape => ({
+    code: 'q',
+    type: QuestionType.SINGLE_CHOICE,
+    dimension: ScoringDimension.FINANCE,
+    axes: [ScoringAxis.MATURITY],
+    options: ['a', 'b'].map((value) => ({
+      value,
+      evidence: EvidenceLevel.E3,
+      scores: [{ axis: ScoringAxis.MATURITY, points: 3 }],
+      ...option,
+    })),
+    ...over,
+  });
+
+  it('acepta una pregunta puntuable completa o a medio cargar', () => {
+    expect(questionIssues(scored())).toEqual([]);
+    expect(questionIssues(scored({}, { evidence: null, scores: [] }))).toEqual(
+      [],
+    );
+  });
+
+  it('el texto libre nunca suma a una dimensión', () => {
+    expect(
+      codes(
+        questionIssues({
+          code: 'q',
+          type: QuestionType.FREE_TEXT,
+          maxLength: 100,
+          dimension: ScoringDimension.DATA,
+          options: [],
+        }),
+      ),
+    ).toEqual(['SCORING_NOT_ALLOWED']);
+  });
+
+  it('una pregunta informativa no lleva ejes, puntos ni evidencia', () => {
+    expect(codes(questionIssues(scored({ dimension: null })))).toEqual([
+      'SCORING_WITHOUT_DIMENSION',
+    ]);
+    expect(
+      codes(
+        questionIssues(
+          scored({ dimension: null, axes: [] }, { scores: [], evidence: null }),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('los puntos son de los ejes de la pregunta, sin repetir', () => {
+    expect(
+      codes(
+        questionIssues(
+          scored({}, { scores: [{ axis: ScoringAxis.POTENTIAL, points: 2 }] }),
+        ),
+      ),
+    ).toEqual(['SCORE_AXIS_NOT_IN_QUESTION', 'SCORE_AXIS_NOT_IN_QUESTION']);
+    expect(
+      codes(
+        questionIssues(
+          scored(
+            {},
+            {
+              scores: [
+                { axis: ScoringAxis.MATURITY, points: 2 },
+                { axis: ScoringAxis.MATURITY, points: 3 },
+              ],
+            },
+          ),
+        ),
+      ),
+    ).toEqual(['DUPLICATE_AXIS', 'DUPLICATE_AXIS']);
+  });
+});
+
+describe('scoringIssues', () => {
+  const weight = (
+    profile: ScoringProfile,
+    axis: ScoringAxis,
+    dimension: ScoringDimension,
+    value: number,
+  ) => ({ profile, axis, dimension, value });
+
+  const finance = (axes: ScoringAxis[], option: Partial<OptionShape> = {}) => ({
+    code: 'fin',
+    type: QuestionType.SINGLE_CHOICE,
+    dimension: ScoringDimension.FINANCE,
+    axes,
+    options: [
+      {
+        value: 'a',
+        evidence: EvidenceLevel.E3,
+        scores: axes.map((axis) => ({ axis, points: 4 })),
+        ...option,
+      },
+    ],
+  });
+
+  it('sin pesos activos solo exige preguntas completas', () => {
+    expect(
+      scoringIssues(
+        DiagnosticFamily.PROJECT,
+        [finance([ScoringAxis.MATURITY])],
+        [],
+      ),
+    ).toEqual([]);
+  });
+
+  it('exige eje, puntos en cada eje y evidencia', () => {
+    expect(
+      codes(scoringIssues(DiagnosticFamily.PROJECT, [finance([])], [])),
+    ).toEqual(['AXIS_REQUIRED']);
+    expect(
+      codes(
+        scoringIssues(
+          DiagnosticFamily.PROJECT,
+          [
+            finance([ScoringAxis.MATURITY, ScoringAxis.POTENTIAL], {
+              evidence: null,
+              scores: [{ axis: ScoringAxis.MATURITY, points: 2 }],
+            }),
+          ],
+          [],
+        ),
+      ),
+    ).toEqual(['POINTS_REQUIRED', 'EVIDENCE_REQUIRED']);
+  });
+
+  it('las preguntas informativas no cuentan', () => {
+    expect(
+      scoringIssues(
+        DiagnosticFamily.PROJECT,
+        [{ code: 'i', type: QuestionType.SINGLE_CHOICE, options: [] }],
+        [],
+      ),
+    ).toEqual([]);
+  });
+
+  it('toda dimensión con peso en un eje tiene una pregunta en ese eje', () => {
+    const weights = [
+      weight(
+        ScoringProfile.PROJECT,
+        ScoringAxis.MATURITY,
+        ScoringDimension.FINANCE,
+        60,
+      ),
+      weight(
+        ScoringProfile.PROJECT,
+        ScoringAxis.MATURITY,
+        ScoringDimension.LEGAL,
+        40,
+      ),
+      weight(
+        ScoringProfile.PROJECT,
+        ScoringAxis.POTENTIAL,
+        ScoringDimension.DATA,
+        0,
+      ),
+      // De otro perfil: no aplica a PROJECT.
+      weight(
+        ScoringProfile.EVENT,
+        ScoringAxis.MATURITY,
+        ScoringDimension.MARKET,
+        100,
+      ),
+    ];
+    const issues = scoringIssues(
+      DiagnosticFamily.PROJECT,
+      [finance([ScoringAxis.MATURITY])],
+      weights,
+    );
+    expect(issues.map((i) => [i.code, i.field])).toEqual([
+      ['DIMENSION_NOT_COVERED', 'PROJECT.MATURITY.LEGAL'],
+    ]);
+  });
+
+  it('B2B se valida contra los pesos de empresa y de profesional', () => {
+    const weights = [
+      weight(
+        ScoringProfile.B2B_COMPANY,
+        ScoringAxis.MATURITY,
+        ScoringDimension.FINANCE,
+        100,
+      ),
+      weight(
+        ScoringProfile.B2B_PROFESSIONAL,
+        ScoringAxis.POTENTIAL,
+        ScoringDimension.FINANCE,
+        100,
+      ),
+    ];
+    const issues = scoringIssues(
+      DiagnosticFamily.B2B,
+      [finance([ScoringAxis.MATURITY])],
+      weights,
+    );
+    expect(issues.map((i) => i.field)).toEqual([
+      'B2B_PROFESSIONAL.POTENTIAL.FINANCE',
+    ]);
   });
 });

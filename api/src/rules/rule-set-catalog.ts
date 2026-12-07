@@ -1,4 +1,6 @@
 import {
+  DiagnosticFamily,
+  EvidenceLevel,
   ScoringAxis,
   ScoringDimension,
   ScoringProfile,
@@ -33,6 +35,31 @@ export const DIMENSIONS: ScoringDimension[] = [
 export const AXES: ScoringAxis[] = [
   ScoringAxis.MATURITY,
   ScoringAxis.POTENTIAL,
+];
+
+/**
+ * Perfiles de pesos de cada familia del cuestionario. B2B tiene dos (empresa y
+ * profesional); distinguirlos en el diagnóstico es PF-26.
+ */
+export const FAMILY_PROFILES: Record<DiagnosticFamily, ScoringProfile[]> = {
+  [DiagnosticFamily.PROJECT]: [ScoringProfile.PROJECT],
+  [DiagnosticFamily.B2B]: [
+    ScoringProfile.B2B_COMPANY,
+    ScoringProfile.B2B_PROFESSIONAL,
+  ],
+  [DiagnosticFamily.CATALOG]: [ScoringProfile.CATALOG],
+  [DiagnosticFamily.EVENT]: [ScoringProfile.EVENT],
+};
+
+/** Escalas fijas de las opciones del cuestionario (PF-98). */
+export const POINTS_MIN = 1;
+export const POINTS_MAX = 5;
+export const EVIDENCE_LEVELS: EvidenceLevel[] = [
+  EvidenceLevel.E1,
+  EvidenceLevel.E2,
+  EvidenceLevel.E3,
+  EvidenceLevel.E4,
+  EvidenceLevel.E5,
 ];
 
 export const WEIGHT_COUNT = PROFILES.length * DIMENSIONS.length * AXES.length;

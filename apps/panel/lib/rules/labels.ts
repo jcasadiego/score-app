@@ -29,6 +29,12 @@ export type ScoringDimension = (typeof DIMENSIONS)[number];
 export const AXES = ["MATURITY", "POTENTIAL"] as const;
 export type ScoringAxis = (typeof AXES)[number];
 
+/** Escalas fijas de las opciones del cuestionario (PF-98). */
+export const EVIDENCE_LEVELS = ["E1", "E2", "E3", "E4", "E5"] as const;
+export type EvidenceLevel = (typeof EVIDENCE_LEVELS)[number];
+export const POINTS_MIN = 1;
+export const POINTS_MAX = 5;
+
 export type RuleSetVersionStatus = "DRAFT" | "ACTIVE" | "RETIRED";
 
 export const WEIGHT_MIN = 0;
@@ -62,6 +68,15 @@ export const AXIS_LABELS: Record<ScoringAxis, string> = {
   POTENTIAL: "Potencial",
 };
 
+/** Según la escala de la metodología de referencia (transferencia técnica). */
+export const EVIDENCE_LABELS: Record<EvidenceLevel, string> = {
+  E1: "E1 · Sin respaldo",
+  E2: "E2 · Declarada, aproximada",
+  E3: "E3 · Declarada con certeza",
+  E4: "E4 · Observada",
+  E5: "E5 · Verificada en fuente oficial",
+};
+
 export const STATUS_LABELS: Record<RuleSetVersionStatus, string> = {
   DRAFT: "Borrador",
   ACTIVE: "Activa",
@@ -89,4 +104,7 @@ export function isDimension(value: unknown): value is ScoringDimension {
 }
 export function isAxis(value: unknown): value is ScoringAxis {
   return AXES.includes(value as ScoringAxis);
+}
+export function isEvidence(value: unknown): value is EvidenceLevel {
+  return EVIDENCE_LEVELS.includes(value as EvidenceLevel);
 }

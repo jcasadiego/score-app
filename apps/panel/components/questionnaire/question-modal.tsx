@@ -11,6 +11,7 @@ import {
   InputNumber,
   Modal,
   Radio,
+  Select,
   Switch,
   Tooltip,
   Typography,
@@ -38,6 +39,19 @@ import {
   QUESTION_TYPES,
   suggestCode,
 } from "@/lib/questionnaire/labels";
+import {
+  AXES,
+  AXIS_LABELS,
+  DIMENSION_LABELS,
+  DIMENSIONS,
+  EVIDENCE_LABELS,
+  EVIDENCE_LEVELS,
+  POINTS_MAX,
+  POINTS_MIN,
+  type EvidenceLevel,
+  type ScoringAxis,
+  type ScoringDimension,
+} from "@/lib/rules/labels";
 import { saveQuestionAction } from "@/app/(panel)/questionnaire/actions";
 
 const FORM_ID = "question-form";
@@ -50,7 +64,33 @@ interface QuestionFormValues {
   required: boolean;
   maxLength?: number;
   allowsVoice?: boolean;
-  options: { text: string; value: string }[];
+  /** Sin valor = informativa. */
+  dimension?: ScoringDimension;
+  axes?: ScoringAxis[];
+  options: OptionFormValues[];
+}
+
+interface OptionFormValues {
+  text: string;
+  value: string;
+  evidence?: EvidenceLevel;
+  points?: Partial<Record<ScoringAxis, number>>;
+}
+
+const INFORMATIVE = "";
+
+/** Opción del formulario a partir de la guardada. */
+function optionValues(
+  option: QuestionnaireQuestion["options"][number],
+): OptionFormValues {
+  return {
+    text: option.text,
+    value: option.value,
+    evidence: option.evidence ?? undefined,
+    points: Object.fromEntries(
+      option.scores.map(({ axis, points }) => [axis, points]),
+    ),
+  };
 }
 
 const CODE_RULES = [
@@ -85,6 +125,8 @@ export function QuestionModal({
   const { message } = App.useApp();
   const [form] = Form.useForm<QuestionFormValues>();
   const type = Form.useWatch("type", form);
+  const dimension = Form.useWatch("dimension", form);
+  const axes = Form.useWatch("axes", form) ?? [];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{
     title: string;
@@ -92,12 +134,18 @@ export function QuestionModal({
   } | null>(null);
 
   const isChoice = type !== undefined && type !== "FREE_TEXT";
+  const scored = isChoice && !!dimension;
 
   async function submit(values: QuestionFormValues) {
     if (saving) return;
     setSaving(true);
     setError(null);
     const isFreeText = values.type === "FREE_TEXT";
+    // Informativa o de texto libre: sin ejes, puntos ni evidencia.
+    const dim = !isFreeText && values.dimension ? values.dimension : null;
+    const questionAxes = dim
+      ? AXES.filter((axis) => values.axes?.includes(axis))
+      : [];
     const result = await saveQuestionAction(versionId, question?.id ?? null, {
       code: values.code,
       text: values.text,
@@ -106,7 +154,19 @@ export function QuestionModal({
       required: values.required,
       maxLength: isFreeText ? values.maxLength : undefined,
       allowsVoice: isFreeText && values.allowsVoice === true,
-      options: isFreeText ? [] : (values.options ?? []),
+      dimension: dim,
+      axes: questionAxes,
+      options: isFreeText
+        ? []
+        : (values.options ?? []).map((option) => ({
+            text: option.text,
+            value: option.value,
+            evidence: dim ? (option.evidence ?? null) : null,
+            scores: questionAxes.flatMap((axis) => {
+              const points = option.points?.[axis];
+              return typeof points === "number" ? [{ axis, points }] : [];
+            }),
+          })),
     });
     setSaving(false);
     if (result.ok) {
@@ -178,16 +238,16 @@ export function QuestionModal({
                 required: question.required,
                 maxLength: question.maxLength ?? DEFAULT_FREE_TEXT_LENGTH,
                 allowsVoice: question.allowsVoice,
-                options: question.options.map(({ text, value }) => ({
-                  text,
-                  value,
-                })),
+                dimension: question.dimension ?? undefined,
+                axes: question.axes,
+                options: question.options.map(optionValues),
               }
             : {
                 type: "SINGLE_CHOICE",
                 required: true,
                 maxLength: DEFAULT_FREE_TEXT_LENGTH,
                 allowsVoice: false,
+                axes: [],
                 options: [
                   { text: "", value: "" },
                   { text: "", value: "" },
@@ -274,6 +334,43 @@ export function QuestionModal({
         )}
 
         {isChoice && (
+          <Flex wrap gap={16}>
+            <Form.Item
+              name="dimension"
+              label="Dimensión"
+              extra="A qué dimensión suma en el cálculo. Informativa: queda en el caso, pero no suma. El cliente no la ve."
+              getValueProps={(value) => ({ value: value ?? INFORMATIVE })}
+              normalize={(value) => (value === INFORMATIVE ? undefined : value)}
+              style={{ flex: "1 1 260px" }}
+            >
+              <Select
+                options={[
+                  { value: INFORMATIVE, label: "Informativa (no suma)" },
+                  ...DIMENSIONS.map((d) => ({
+                    value: d,
+                    label: DIMENSION_LABELS[d],
+                  })),
+                ]}
+              />
+            </Form.Item>
+            {scored && (
+              <Form.Item
+                name="axes"
+                label="Suma a"
+                extra="Para publicar, al menos un eje."
+                style={{ flex: "1 1 200px" }}
+              >
+                <Select
+                  mode="multiple"
+                  placeholder="Elige el eje"
+                  options={AXES.map((a) => ({ value: a, label: AXIS_LABELS[a] }))}
+                />
+              </Form.Item>
+            )}
+          </Flex>
+        )}
+
+        {isChoice && (
           <Form.List
             name="options"
             rules={[
@@ -294,6 +391,8 @@ export function QuestionModal({
                 <Typography.Text type="secondary">
                   El valor es lo que se guarda como respuesta y se mantiene
                   entre versiones.
+                  {scored &&
+                    ` Puntos de ${POINTS_MIN} a ${POINTS_MAX} por eje y nivel de evidencia: obligatorios para publicar.`}
                 </Typography.Text>
                 {fields.map((field, i) => (
                   <Flex key={field.key} gap={8} align="flex-start" wrap>
@@ -333,6 +432,40 @@ export function QuestionModal({
                         spellCheck={false}
                       />
                     </Form.Item>
+                    {scored &&
+                      AXES.filter((axis) => axes.includes(axis)).map((axis) => (
+                        <Form.Item
+                          key={axis}
+                          name={[field.name, "points", axis]}
+                          style={{ marginBottom: 0 }}
+                        >
+                          <InputNumber
+                            min={POINTS_MIN}
+                            max={POINTS_MAX}
+                            precision={0}
+                            prefix={AXIS_LABELS[axis]}
+                            placeholder="1–5"
+                            aria-label={`Puntos en ${AXIS_LABELS[axis]} de la opción ${i + 1}`}
+                            style={{ width: 150 }}
+                          />
+                        </Form.Item>
+                      ))}
+                    {scored && (
+                      <Form.Item
+                        name={[field.name, "evidence"]}
+                        style={{ flex: "1 1 180px", marginBottom: 0 }}
+                      >
+                        <Select
+                          allowClear
+                          placeholder="Evidencia"
+                          aria-label={`Evidencia de la opción ${i + 1}`}
+                          options={EVIDENCE_LEVELS.map((e) => ({
+                            value: e,
+                            label: EVIDENCE_LABELS[e],
+                          }))}
+                        />
+                      </Form.Item>
+                    )}
                     <Flex gap={4}>
                       <Tooltip title="Subir">
                         <Button

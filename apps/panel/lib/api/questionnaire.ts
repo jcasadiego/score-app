@@ -3,12 +3,26 @@ import { callApi, type ResourceMessages } from "./client";
 import type { DiagnosticFamily } from "@/lib/leads/labels";
 import type { QuestionType } from "@/lib/diagnostics/labels";
 import type { QuestionnaireVersionStatus } from "@/lib/questionnaire/labels";
+import type {
+  EvidenceLevel,
+  ScoringAxis,
+  ScoringDimension,
+} from "@/lib/rules/labels";
+
+/** Puntos (1–5) que vale una opción en un eje (PF-98). */
+export interface OptionScore {
+  axis: ScoringAxis;
+  points: number;
+}
 
 export interface QuestionnaireOption {
   id: string;
   text: string;
   value: string;
   position: number;
+  /** Nivel de evidencia; solo en preguntas con dimensión (PF-98). */
+  evidence: EvidenceLevel | null;
+  scores: OptionScore[];
 }
 
 export interface QuestionnaireQuestion {
@@ -22,6 +36,9 @@ export interface QuestionnaireQuestion {
   /** Solo texto libre: el cliente puede responder por voz (PF-86). */
   allowsVoice: boolean;
   position: number;
+  /** Dimensión a la que suma; `null` = informativa (PF-98). */
+  dimension: ScoringDimension | null;
+  axes: ScoringAxis[];
   options: QuestionnaireOption[];
 }
 
@@ -52,7 +69,14 @@ export interface QuestionInput {
   maxLength?: number;
   /** Se envía siempre: la API toma la pregunta completa y lo apaga si falta. */
   allowsVoice: boolean;
-  options: { text: string; value: string }[];
+  dimension: ScoringDimension | null;
+  axes: ScoringAxis[];
+  options: {
+    text: string;
+    value: string;
+    evidence: EvidenceLevel | null;
+    scores: OptionScore[];
+  }[];
 }
 
 const MESSAGES: ResourceMessages = {

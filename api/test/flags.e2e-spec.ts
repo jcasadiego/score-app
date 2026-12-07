@@ -205,7 +205,7 @@ describe('Flags (e2e, base propia)', () => {
     reviewer = await signedIn('revisor', UserRole.REVIEWER);
 
     const rules = await prisma.ruleSetVersion.create({
-      data: { content: { e2e: true }, active: true },
+      data: { status: 'ACTIVE', activatedAt: new Date() },
     });
     engine.ruleSetVersionNumber = rules.number;
 

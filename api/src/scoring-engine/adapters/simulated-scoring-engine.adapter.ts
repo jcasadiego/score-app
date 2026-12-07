@@ -7,13 +7,6 @@ import type {
   ScoringOutput,
 } from '../scoring-engine.port';
 
-/** Reglas que se registran para el adapter simulado si no hay una activa. */
-export const SIMULATED_RULE_SET = {
-  simulated: true,
-  description:
-    'Reglas del adapter simulado (PF-24). No son las reglas reales de SCORE.',
-};
-
 const DIMENSIONS = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'];
 
 /** JSON con las claves ordenadas: el mismo input da siempre el mismo texto. */
@@ -45,14 +38,15 @@ export class SimulatedScoringEngineAdapter
 
   constructor(private readonly rules: RulesService) {}
 
-  /** Sin una versión de reglas activa, registra y activa la simulada. */
+  /**
+   * Sin una versión de reglas activa, activa una sin pesos a nombre del sistema:
+   * el simulado no usa los pesos, solo registra con qué versión calculó.
+   */
   async onModuleInit(): Promise<void> {
-    if (await this.rules.getActiveVersion()) return;
-    const version = await this.rules.createVersion(SIMULATED_RULE_SET);
-    await this.rules.activateVersion(version.number);
-    this.logger.log(
-      `Versión de reglas simulada ${version.number} registrada y activa`,
-    );
+    const number = await this.rules.ensureSystemActiveVersion();
+    if (number !== null) {
+      this.logger.log(`Versión de reglas ${number} activada para el simulado`);
+    }
   }
 
   async evaluate(input: ScoringInput): Promise<ScoringOutput> {

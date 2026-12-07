@@ -188,7 +188,7 @@ describe('Cálculos del motor (e2e, base propia)', () => {
     reviewer = await signedIn('revisor', UserRole.REVIEWER);
 
     const rules = await prisma.ruleSetVersion.create({
-      data: { content: { e2e: true }, active: true },
+      data: { status: 'ACTIVE', activatedAt: new Date() },
     });
     engine.ruleSetVersionNumber = rules.number;
 
@@ -451,7 +451,7 @@ describe('Cálculos del motor (e2e, base propia)', () => {
   it('no admite dos versiones de reglas activas', async () => {
     await expect(
       prisma.ruleSetVersion.create({
-        data: { content: { e2e: 'otra' }, active: true },
+        data: { status: 'ACTIVE', activatedAt: new Date() },
       }),
     ).rejects.toThrow();
   });

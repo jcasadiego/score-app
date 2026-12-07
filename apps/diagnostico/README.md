@@ -116,9 +116,12 @@ respuesta solo con la voz.
 
 ## Diseño y accesibilidad
 
-- Colores y tipografía como tokens en `app/globals.css` (`@theme`) y
-  `app/layout.tsx`. Hoy es un tema neutro: cambiar la marca es cambiar esos
-  valores.
+- Identidad de Music Finance en tema oscuro, igual que el sitio público
+  (`docs/marca.md`): colores, radios y fuentes (Quicksand y Questrial con
+  `next/font`) como tokens en `app/globals.css` (`@theme`) y `app/layout.tsx`.
+  Logo, patrón y barras en `public/brand/`; íconos en `app/` (`icon.svg`,
+  `apple-icon.png`, `favicon.ico`). `public/brand/email-logo.png` es el logo de
+  los correos de la api (`MAIL_LOGO_URL`).
 - WCAG 2.2 AA: foco visible y llevado al título de cada paso, etiquetas en
   cada campo, errores anunciados (`role="alert"`), áreas táctiles de 44 px y
   contraste AA en cada par de colores. Revisado con axe-core en todas las

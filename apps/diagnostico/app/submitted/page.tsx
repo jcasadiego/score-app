@@ -10,7 +10,7 @@ export default async function SubmittedPage({
 
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold sm:text-3xl">
+      <h1 className="font-display text-3xl font-normal tracking-tight sm:text-4xl">
         {already ? "Este diagnóstico ya fue enviado" : "¡Recibimos tu diagnóstico!"}
       </h1>
       <Card>

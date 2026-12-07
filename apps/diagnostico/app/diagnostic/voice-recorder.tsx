@@ -309,7 +309,7 @@ export function VoiceRecorder({
         ref={sectionHeadingRef}
         tabIndex={-1}
         id={`${questionId}-voice-title`}
-        className="text-base font-semibold"
+        className="font-display text-base font-semibold"
       >
         O responde con tu voz{" "}
         <span className="font-normal text-ink-muted">(opcional)</span>
@@ -320,7 +320,7 @@ export function VoiceRecorder({
           <h3
             ref={consentHeadingRef}
             tabIndex={-1}
-            className="text-base font-semibold"
+            className="font-display text-base font-semibold"
           >
             {VOICE_CONSENT_TITLE}
           </h3>

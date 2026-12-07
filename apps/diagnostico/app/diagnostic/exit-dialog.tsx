@@ -46,9 +46,9 @@ export function ExitDialog({
         onClose();
       }}
       aria-labelledby="exit-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-6 text-ink backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-6 text-ink backdrop:bg-black/70"
     >
-      <h2 id="exit-title" className="text-xl font-semibold">
+      <h2 id="exit-title" className="font-display text-xl font-medium">
         Tu avance quedó guardado
       </h2>
       <p className="mt-3 text-base leading-relaxed">

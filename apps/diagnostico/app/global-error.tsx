@@ -12,7 +12,7 @@ export default function GlobalError({ retry }: { retry: () => void }) {
     <html lang="es" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:py-10">
-          <h1 className="text-2xl font-semibold sm:text-3xl">
+          <h1 className="font-display text-3xl font-normal tracking-tight sm:text-4xl">
             No pudimos cargar tu diagnóstico
           </h1>
           <Card>

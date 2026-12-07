@@ -423,8 +423,26 @@ En QA y PROD la API no se conecta como dueña del esquema:
   sola operación. Publicar valida que el borrador esté completo y, si no, responde
   409 con la lista de lo que falta. Un borrador nuevo copia la última versión
   publicada que no sea de prueba.
+  - **Puntaje (PF-98):** una pregunta de selección puede tener dimensión (sin
+    dimensión es informativa) y sumar a Madurez, Potencial o los dos
+    (`question_axes`); cada opción, puntos 1–5 por eje (`answer_option_scores`)
+    y evidencia E1–E5. El texto libre siempre es informativo. Al guardar se
+    exige coherencia (400); al publicar, que esté completo y que toda dimensión
+    con peso en la versión activa (PF-96) tenga una pregunta en ese eje, en cada
+    perfil de la familia (422 `QUESTIONNAIRE_SCORING_INCOMPLETE`). CHECK y
+    triggers en la base, también la inmutabilidad al publicar. Es metodología
+    confidencial: `QUESTION_SELECT`, que usa `apps/diagnostico`, no lo trae;
+    solo el editor del panel (`QUESTION_EDITOR_SELECT`).
+  - Al calcular, `buildScoringInput` (`src/calculations/calculation-input.ts`)
+    agrega a la entrada del motor `measurements`: por cada pregunta puntuable,
+    su dimensión, ejes y las opciones elegidas con sus puntos y evidencia (vacío
+    si no se respondió). Queda guardado en `Calculation.input`.
 - `prisma/sample-questionnaire.ts` — cuestionario de **prueba** (5-6 preguntas
-  por familia, con `isSample` y el prefijo `[Prueba]`). Lo carga `pnpm prisma db
+  informativas por familia, con `isSample` y el prefijo `[Prueba]`), más las
+  puntuables de `prisma/sample-scoring-bank.ts`: los bancos experimentales de
+  la transferencia técnica (código = id del banco en minúsculas), con cinco
+  niveles genéricos de 1 a 5 puntos y evidencia E3. Una versión de prueba sin
+  puntaje (anterior a PF-98) queda, y se publica otra encima. Lo carga `pnpm prisma db
   seed` solo con `APP_ENV` en `development` o `qa` (o sin `APP_ENV` y con
   `NODE_ENV=development`); es idempotente. Para reemplazarlo, se publica el
   cuestionario oficial como una versión nueva.

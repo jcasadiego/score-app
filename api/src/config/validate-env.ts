@@ -95,9 +95,10 @@ const EnvSchema = z
     // NODE_ENV=production. Obligatorio con NODE_ENV=production.
     APP_ENV: optional(z.enum(['development', 'qa', 'production'])),
     // Motor de cálculo (PF-24): `disabled` deja los cálculos pendientes; `stub`
-    // es el adapter simulado. PF-26 agregará el real. Vacío en desarrollo =
+    // es el adapter simulado; `internal`, el motor propio con la metodología
+    // experimental (PF-97, no en producción). Vacío en desarrollo =
     // `stub`; obligatorio con NODE_ENV=production.
-    SCORING_ENGINE_DRIVER: optional(z.enum(['disabled', 'stub'])),
+    SCORING_ENGINE_DRIVER: optional(z.enum(['disabled', 'stub', 'internal'])),
     // IA (PF-32): proveedor y modelo por defecto, y por uso (`AI_FLAGS_*`,
     // `AI_REPORT_*`). `disabled` no llama a nadie; `stub` responde datos de
     // ejemplo sin costo. Vacío en desarrollo = `stub`; obligatorio con
@@ -451,6 +452,18 @@ const EnvSchema = z
         path: ['SCORING_ENGINE_DRIVER'],
         message:
           "con APP_ENV=production no admite 'stub' (el resultado es simulado)",
+      });
+    }
+    // La metodología del motor interno es experimental hasta PF-26.
+    if (
+      env.APP_ENV === 'production' &&
+      env.SCORING_ENGINE_DRIVER === 'internal'
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SCORING_ENGINE_DRIVER'],
+        message:
+          "con APP_ENV=production no admite 'internal' (la metodología es experimental)",
       });
     }
     if (env.NODE_ENV === 'production' && env.MAIL_DRIVER !== 'resend') {

@@ -21,6 +21,8 @@ import {
   SCORING_ENGINE_PORT,
   type ScoringEnginePort,
   type ScoringInput,
+  ScoringInputError,
+  type ScoringInputIssue,
   type ScoringOutput,
 } from '../scoring-engine/scoring-engine.port';
 import { buildScoringInput } from './calculation-input';
@@ -40,7 +42,11 @@ const FAILED_MESSAGES = {
   timeout: 'El motor no respondió a tiempo. Puedes reintentar el cálculo.',
   unknownRules:
     'El motor aplicó una versión de reglas que no está registrada. Revisa la configuración del motor.',
-} as const;
+  noMeasurements:
+    'El cuestionario de este diagnóstico no tiene preguntas con puntaje: el motor no lo puede calcular.',
+  b2bProfileUnknown:
+    'El motor todavía no distingue si un diagnóstico B2B es de empresa o de profesional: este caso no se puede calcular por ahora.',
+} as const satisfies Record<string, string> & Record<ScoringInputIssue, string>;
 
 const SUMMARY_SELECT = {
   id: true,
@@ -244,7 +250,12 @@ export class CalculationsService implements OnApplicationBootstrap {
       this.logger.warn(
         `El motor falló en el cálculo ${calculationId}: ${error instanceof Error ? error.name : 'desconocido'}`,
       );
-      const reason = error instanceof EngineTimeoutError ? 'timeout' : 'error';
+      const reason =
+        error instanceof EngineTimeoutError
+          ? 'timeout'
+          : error instanceof ScoringInputError
+            ? error.issue
+            : 'error';
       return this.finishFailed(claim, calculation.diagnosticId, reason);
     }
 

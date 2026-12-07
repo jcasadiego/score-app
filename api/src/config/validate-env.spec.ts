@@ -226,6 +226,24 @@ describe('validateEnv · motor de cálculo', () => {
     ).toBe('stub');
   });
 
+  it('con APP_ENV=production no admite el motor interno experimental', () => {
+    expect(() =>
+      validateEnv({ ...PRODUCTION, SCORING_ENGINE_DRIVER: 'internal' }),
+    ).toThrow(
+      /SCORING_ENGINE_DRIVER: con APP_ENV=production no admite 'internal'/,
+    );
+  });
+
+  it('en QA sí admite el motor interno', () => {
+    expect(
+      validateEnv({
+        ...PRODUCTION,
+        APP_ENV: 'qa',
+        SCORING_ENGINE_DRIVER: 'internal',
+      }).SCORING_ENGINE_DRIVER,
+    ).toBe('internal');
+  });
+
   it('rechaza un motor desconocido', () => {
     expect(() =>
       validateEnv({ ...BASE, SCORING_ENGINE_DRIVER: 'real' }),

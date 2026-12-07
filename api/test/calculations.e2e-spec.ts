@@ -16,6 +16,7 @@ import { PrismaService } from './../src/prisma/prisma.service';
 import {
   SCORING_ENGINE_PORT,
   type ScoringInput,
+  ScoringInputError,
   type ScoringOutput,
 } from './../src/scoring-engine/scoring-engine.port';
 
@@ -40,13 +41,14 @@ function databaseUrl(name: string): string {
 const engine = {
   driver: 'stub' as const,
   enabled: true,
-  mode: 'ok' as 'ok' | 'fail',
+  mode: 'ok' as 'ok' | 'fail' | 'b2b',
   ruleSetVersionNumber: 0,
   gate: null as Promise<void> | null,
   received: [] as ScoringInput[],
   async evaluate(input: ScoringInput): Promise<ScoringOutput> {
     this.received.push(input);
     if (this.gate) await this.gate;
+    if (this.mode === 'b2b') throw new ScoringInputError('b2bProfileUnknown');
     if (this.mode === 'fail') {
       throw new Error('detalle interno del motor con la respuesta Un disco');
     }
@@ -379,6 +381,31 @@ describe('Cálculos del motor (e2e, base propia)', () => {
     await server().post(calculationsOf(id)).set(as(approver.token)).expect(202);
     await settled(id);
     expect(await calculations(id)).toHaveLength(3);
+  });
+
+  it('una entrada que el motor no puede calcular queda fallida con un mensaje propio', async () => {
+    const { id } = await submitted();
+    await settled(id);
+
+    engine.mode = 'b2b';
+    const { body: requested } = await server()
+      .post(calculationsOf(id))
+      .set(as(reviewer.token))
+      .expect(202);
+    await settled(id);
+    engine.mode = 'ok';
+
+    const { body: failed } = await server()
+      .get(`${calculationsOf(id)}/${requested.id}`)
+      .set(as(approver.token))
+      .expect(200);
+    expect(failed.status).toBe('FAILED');
+    expect(failed.error).toMatch(/B2B es de empresa o de profesional/);
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'CALCULATION_FAILED', entityId: id },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(audit?.data).toMatchObject({ reason: 'b2bProfileUnknown' });
   });
 
   it('doble clic en recalcular no crea dos cálculos en curso', async () => {

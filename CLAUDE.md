@@ -172,6 +172,8 @@ matriz. Un rol nuevo o un permiso por caso se confirma antes con José.
 | CRM: ver la sincronización de un lead y reintentar un envío fallido | ✅ | ✅ |
 | Cuestionario: ver | ✅ | ✅ |
 | Cuestionario: crear, editar, publicar | — | ✅ |
+| Pesos del motor: ver versiones e historial | ✅ | ✅ |
+| Pesos del motor: crear borrador, editar, descartar, activar | — | ✅ |
 | Diagnósticos: ver y reenviar el enlace al cliente | ✅ | ✅ |
 | Diagnósticos: escuchar las grabaciones de voz (cada reproducción queda en la bitácora) | ✅ | ✅ |
 | Diagnósticos: ver la transcripción de la voz y reintentar una fallida | ✅ | ✅ |

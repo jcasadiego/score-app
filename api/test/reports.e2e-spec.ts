@@ -18,6 +18,7 @@ import {
 import { AppThrottlerGuard } from './../src/common/app-throttler.guard';
 import { MAIL_PORT, type MailMessage } from './../src/mail/mail.port';
 import { PrismaService } from './../src/prisma/prisma.service';
+import { CURRENT_TEMPLATE_VERSION } from './../src/reports/pdf/report-pdf';
 import {
   SCORING_ENGINE_PORT,
   type ScoringOutput,
@@ -765,7 +766,7 @@ describe('Informe (e2e, base propia)', () => {
         recipientEmail: lead.email,
         recipientName: LEAD_NAME,
         deliveredById: approver.id,
-        templateVersion: 1,
+        templateVersion: CURRENT_TEMPLATE_VERSION,
       });
       // Del token solo se guarda el hash.
       expect(delivery.downloadLink!.tokenHash).toBe(

@@ -5,3 +5,76 @@ body {
   height: 100%;
   margin: 0;
 }
+
+/*
+ * Títulos en Quicksand, como el sitio público; el resto del texto usa
+ * Questrial desde el tema de Ant Design (`lib/theme.ts`).
+ */
+h1.ant-typography,
+h2.ant-typography,
+h3.ant-typography,
+h4.ant-typography,
+h5.ant-typography,
+.ant-card-head-title,
+.ant-modal-title,
+.ant-result-title,
+.brand-display {
+  font-family: var(--font-quicksand), var(--font-questrial), system-ui,
+    sans-serif;
+}
+
+/*
+ * Pantallas de entrada en tema oscuro, como el sitio: franja con el patrón de
+ * rayos a la izquierda y barras de ecualizador al pie. Decorativas y tenues.
+ */
+.brand-night {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  /* Fondo y texto: `BRAND.night` y `BRAND.nightInk` de `lib/theme.ts`. */
+}
+
+.brand-boltband {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 64px;
+  background-image: url("/brand/bolt-pattern.png");
+  background-size: 240px auto;
+  opacity: 0.14;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+  animation: brand-boltmove 26s linear infinite;
+}
+
+.brand-eq {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 72px;
+  background-image: url("/brand/eq.png");
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-position: bottom center;
+  opacity: 0.08;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+
+@keyframes brand-boltmove {
+  to {
+    background-position: 0 -404px;
+  }
+}
+
+@media (max-width: 991px) {
+  .brand-boltband {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-boltband {
+    animation: none;
+  }
+}

@@ -1,3 +1,5 @@
+import { INFO_TAG_COLORS } from "@/lib/theme";
+
 /**
  * Espejo de `DiagnosticStatus` (más `ABANDONED`, que la API calcula),
  * `ExternalPlatform`, `QuestionType` y `AccessLinkOrigin` de
@@ -21,7 +23,7 @@ export const DIAGNOSTIC_STATUS_LABELS: Record<DiagnosticStatus, string> = {
 /** Colores preset de `Tag` de Ant Design (no hex: salen del tema). */
 export const DIAGNOSTIC_STATUS_COLORS: Record<DiagnosticStatus, string> = {
   ACTIVE: "default",
-  IN_PROGRESS: "blue",
+  IN_PROGRESS: INFO_TAG_COLORS.strong,
   ABANDONED: "orange",
   COMPLETED: "green",
 };

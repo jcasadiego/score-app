@@ -77,6 +77,16 @@ Del manual (p. 8), en los PNG blancos y transparentes del sitio:
 
 - Diagnóstico: franja de rayos a la izquierda en pantallas anchas y barras al
   pie, como el sitio.
+- Panel: las mismas en las pantallas de entrada (login, 2FA y recuperación).
+
+## Por pieza
+
+| Pieza | Tema | Detalle |
+|---|---|---|
+| Diagnóstico (PF-100) | Oscuro, como el sitio | Tokens en `app/globals.css` |
+| Panel (PF-101) | Entrada en oscuro; trabajo en claro | Tokens en `lib/theme.ts`. Menú lateral negro con logo en negativo; botones de cápsula. Etiquetas que solo informan en grises; las de estado conservan su color. El QR del segundo factor va siempre negro sobre blanco |
+| Correos (PF-102) | Claro | Franja negra con el logo (`MAIL_LOGO_URL` → `email-logo.png` del diagnóstico; sin ella, nombre en texto), botón negro de cápsula, barras grises al pie. Claro porque Gmail y Outlook invierten o rompen los correos oscuros |
+| PDF del informe (PF-102) | Claro, como la hoja membretada | Plantilla 2: logo arriba a la izquierda, Quicksand y Questrial incrustadas (`api/assets`), barras grises al pie. La plantilla 1 no cambia: las entregas anteriores se siguen descargando con la misma huella |
 
 ## Pendiente por licencia o por información del cliente
 

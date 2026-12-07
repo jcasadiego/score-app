@@ -272,6 +272,13 @@ Definido en `../../render.yaml`. Node 22, desde `apps/panel/`:
     panel.
 - Fechas con `components/local-date.tsx`: se formatean en la zona del
   navegador solo en el cliente, para no romper la hidratación.
+- Identidad de Music Finance (`docs/marca.md`): pantallas de entrada (login,
+  2FA y recuperación) en el tema oscuro del sitio con patrón de rayos y
+  barras; menú lateral negro con el logo; área de trabajo clara con grises del
+  manual, botones de cápsula, Quicksand en títulos y Questrial en textos.
+  Etiquetas que solo informan en grises (`INFO_TAG_COLORS`); las de estado
+  (error, aviso, éxito) conservan su color. `/brand/*` y los íconos quedan
+  fuera del `proxy.ts` para que se vean sin sesión.
 - Tema único en `lib/theme.ts` (colores, radio, fuente) aplicado por
   `components/antd-provider.tsx`, que además da `message`/`modal` vía
   `App.useApp()` y apaga las animaciones si el sistema pide reducir

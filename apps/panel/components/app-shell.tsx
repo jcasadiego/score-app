@@ -16,7 +16,7 @@ import {
 } from "antd";
 import { DownOutlined, LogoutOutlined, MenuOutlined } from "@ant-design/icons";
 import { logoutAction } from "@/lib/auth/actions";
-import { ROLE_LABELS } from "@/lib/theme";
+import { BRAND, ROLE_LABELS } from "@/lib/theme";
 
 const { Header, Sider, Content } = Layout;
 
@@ -102,17 +102,36 @@ export function AppShell({ user, children }: AppShellProps) {
         <div
           style={{
             height: 64,
-            paddingInline: 24,
+            paddingInline: 20,
             display: "flex",
             alignItems: "center",
+            gap: 12,
             color: token.colorWhite,
-            fontWeight: 600,
-            fontSize: token.fontSizeLG,
-            letterSpacing: "-0.01em",
             whiteSpace: "nowrap",
           }}
         >
-          SCORE
+          {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático de marca */}
+          <img
+            src="/brand/logo-negative.svg"
+            alt="Music Finance"
+            width={73}
+            height={36}
+            style={{ height: 36, width: "auto" }}
+          />
+          <span
+            aria-hidden="true"
+            style={{ width: 1, height: 24, background: BRAND.gray60 }}
+          />
+          <span
+            className="brand-display"
+            style={{
+              fontSize: token.fontSize,
+              fontWeight: 500,
+              letterSpacing: "0.16em",
+            }}
+          >
+            SCORE
+          </span>
         </div>
         <Menu
           theme="dark"

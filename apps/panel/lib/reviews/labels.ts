@@ -1,3 +1,5 @@
+import { INFO_TAG_COLORS } from "@/lib/theme";
+
 /**
  * Espejo de `ReviewStatus` y de los límites de `api/src/reviews/dto/limits.ts`.
  * Si cambian allá, cambian acá.
@@ -14,7 +16,7 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
 /** Colores preset de `Tag` de Ant Design (no hex: salen del tema). */
 export const REVIEW_STATUS_COLORS: Record<ReviewStatus, string> = {
   PENDING: "default",
-  IN_REVIEW: "blue",
+  IN_REVIEW: INFO_TAG_COLORS.strong,
   APPROVED: "green",
 };
 

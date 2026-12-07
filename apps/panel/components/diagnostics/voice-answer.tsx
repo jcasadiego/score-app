@@ -11,10 +11,11 @@ import {
   retryTranscriptionAction,
 } from "@/app/(panel)/diagnostics/actions";
 import { LocalDate } from "@/components/local-date";
+import { INFO_TAG_COLORS } from "@/lib/theme";
 
 const STATUS: Record<TranscriptionStatus, { label: string; color: string }> = {
   PENDING: { label: "Transcripción pendiente", color: "gold" },
-  COMPLETED: { label: "Transcripción automática", color: "geekblue" },
+  COMPLETED: { label: "Transcripción automática", color: INFO_TAG_COLORS.neutral },
   FAILED: { label: "Transcripción fallida", color: "red" },
 };
 

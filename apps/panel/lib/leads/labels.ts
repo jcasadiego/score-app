@@ -1,3 +1,5 @@
+import { INFO_TAG_COLORS } from "@/lib/theme";
+
 /**
  * Espejo de los enums `DiagnosticFamily` y `LeadStatus` de
  * `api/prisma/schema.prisma`. Si cambian allá, cambian acá.
@@ -27,7 +29,7 @@ export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
 
 /** Colores preset de `Tag` de Ant Design (no hex: salen del tema). */
 export const LEAD_STATUS_COLORS: Record<LeadStatus, string> = {
-  NEW: "blue",
+  NEW: INFO_TAG_COLORS.strong,
   CONVERTED: "green",
 };
 

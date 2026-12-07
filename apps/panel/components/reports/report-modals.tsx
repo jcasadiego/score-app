@@ -28,6 +28,7 @@ import {
   reopenReportAction,
   type ReportActionResult,
 } from "@/app/(panel)/reviews/[id]/report/actions";
+import { INFO_TAG_COLORS } from "@/lib/theme";
 
 const EDIT_FORM = "edit-section-form";
 const REOPEN_FORM = "reopen-report-form";
@@ -46,11 +47,11 @@ export function SectionBody({ body }: { body: string }) {
 /** Quién escribió la versión vigente: la IA (a pedido de alguien) o una persona. */
 export function SourceTag({ source }: { source: "AI" | "HUMAN" }) {
   return source === "AI" ? (
-    <Tag color="purple" style={{ marginInlineEnd: 0 }}>
+    <Tag color={INFO_TAG_COLORS.strong} style={{ marginInlineEnd: 0 }}>
       Redactado por IA
     </Tag>
   ) : (
-    <Tag color="cyan" style={{ marginInlineEnd: 0 }}>
+    <Tag color={INFO_TAG_COLORS.neutral} style={{ marginInlineEnd: 0 }}>
       Editado a mano
     </Tag>
   );

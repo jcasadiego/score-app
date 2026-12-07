@@ -20,6 +20,7 @@ import {
   startEnrollmentAction,
   type ConfirmState,
 } from "../actions";
+import { QR_COLORS } from "@/lib/theme";
 
 const initialConfirmState: ConfirmState = {};
 
@@ -80,7 +81,7 @@ export function SetupFlow() {
             mano.
           </Typography.Paragraph>
           <Flex justify="center" style={{ marginBottom: 16 }}>
-            <QRCode value={enrollment.otpauthUri} size={200} />
+            <QRCode value={enrollment.otpauthUri} size={200} {...QR_COLORS} />
           </Flex>
           <Typography.Paragraph
             copyable

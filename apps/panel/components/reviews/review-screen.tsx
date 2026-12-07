@@ -48,6 +48,7 @@ import { CorrectionsCard } from "./corrections-card";
 import { NotesCard } from "./notes-card";
 import { ReportStatusTag } from "@/components/reports/report-status-tag";
 import { reportHref } from "@/lib/reports/labels";
+import { INFO_TAG_COLORS } from "@/lib/theme";
 
 interface Me {
   id: string;
@@ -344,7 +345,7 @@ export function ReviewScreen({
           </Flex>
           <Flex vertical gap={4} style={{ flex: "1 1 260px", minWidth: 0 }}>
             <Space size={4} wrap>
-              <Tag color="purple" style={{ marginInlineEnd: 0 }}>
+              <Tag color={INFO_TAG_COLORS.strong} style={{ marginInlineEnd: 0 }}>
                 Corregida
               </Tag>
               <Typography.Text type="secondary">

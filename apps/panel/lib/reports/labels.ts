@@ -1,3 +1,5 @@
+import { INFO_TAG_COLORS } from "@/lib/theme";
+
 /**
  * Espejo de `ReportStatus`, `ReportPart` y de los límites de
  * `api/src/reports/dto/`. Si cambian allá, cambian acá.
@@ -33,7 +35,7 @@ export function reportStatusView(
   }
   switch (report.status) {
     case "DRAFT":
-      return { label: "Borrador", color: "blue" };
+      return { label: "Borrador", color: INFO_TAG_COLORS.strong };
     case "APPROVED":
       return { label: "Aprobado, sin entregar", color: "gold" };
     case "DELIVERED":

@@ -10,6 +10,7 @@ import {
 import type { QuestionnaireQuestion } from "@/lib/api/questionnaire";
 import { QUESTION_TYPE_LABELS } from "@/lib/questionnaire/labels";
 import { AXIS_LABELS, DIMENSION_LABELS } from "@/lib/rules/labels";
+import { INFO_TAG_COLORS } from "@/lib/theme";
 
 interface QuestionCardProps {
   question: QuestionnaireQuestion;
@@ -43,15 +44,15 @@ export function QuestionCard({
           </Typography.Text>
           <Space wrap size={[6, 6]}>
             <Tag>{QUESTION_TYPE_LABELS[question.type]}</Tag>
-            <Tag color={question.required ? "blue" : "default"}>
+            <Tag color={question.required ? INFO_TAG_COLORS.strong : INFO_TAG_COLORS.neutral}>
               {question.required ? "Obligatoria" : "Opcional"}
             </Tag>
             {question.type === "FREE_TEXT" && question.maxLength && (
               <Tag>Hasta {question.maxLength} caracteres</Tag>
             )}
-            {question.allowsVoice && <Tag color="geekblue">Acepta voz</Tag>}
+            {question.allowsVoice && <Tag color={INFO_TAG_COLORS.neutral}>Acepta voz</Tag>}
             {question.dimension ? (
-              <Tag color="purple">
+              <Tag color={INFO_TAG_COLORS.neutral}>
                 {DIMENSION_LABELS[question.dimension]}
                 {question.axes.length > 0 &&
                   ` · ${question.axes.map((a) => AXIS_LABELS[a]).join(" y ")}`}

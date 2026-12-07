@@ -362,6 +362,14 @@ export function sampleDataAllowed(env: NodeJS.ProcessEnv): boolean {
  * abierto (solo puede haber uno). Una versión de prueba anterior a PF-98 (sin
  * puntaje) queda y se publica otra encima.
  */
+/**
+ * El seed hace decenas de consultas por familia dentro de una transacción. El
+ * límite por defecto de Prisma (5 s) no alcanza contra la base de QA: al
+ * vencerse a mitad de una pregunta, el resto de sus inserciones corre ya sin la
+ * pregunta y el deploy falla (2026-12-07). Se usa en todos los seeds.
+ */
+export const SEED_TRANSACTION = { maxWait: 10_000, timeout: 120_000 };
+
 export async function seedSampleQuestionnaire(
   prisma: PrismaClient,
   publisherId: string,
@@ -490,7 +498,7 @@ export async function seedSampleQuestionnaire(
         },
       });
       return created;
-    });
+    }, SEED_TRANSACTION);
     console.log(
       `Cuestionario de prueba ${family}: publicado como v${version.versionNumber}`,
     );

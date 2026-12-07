@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../generated/prisma/client';
+import { SEED_TRANSACTION } from './sample-questionnaire';
 
 /**
  * Pesos de EJEMPLO del motor (PF-96), solo para desarrollo y QA. Son los pesos
@@ -149,6 +150,6 @@ export async function seedSampleRuleSet(prisma: PrismaClient): Promise<void> {
       },
     });
     return created;
-  });
+  }, SEED_TRANSACTION);
   console.log(`Pesos de ejemplo: activos como v${version.number}`);
 }

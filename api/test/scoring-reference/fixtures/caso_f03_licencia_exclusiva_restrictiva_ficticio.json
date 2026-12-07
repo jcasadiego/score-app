@@ -1,0 +1,384 @@
+{
+  "case": "caso_f03_licencia_exclusiva_restrictiva_ficticio",
+  "profile": "CATALOG",
+  "methodology": "F03-EXP-0.1",
+  "weights": [
+    {
+      "dimension": "STRATEGY",
+      "axis": "MATURITY",
+      "value": 0
+    },
+    {
+      "dimension": "STRATEGY",
+      "axis": "POTENTIAL",
+      "value": 0
+    },
+    {
+      "dimension": "PRODUCT",
+      "axis": "MATURITY",
+      "value": 10
+    },
+    {
+      "dimension": "PRODUCT",
+      "axis": "POTENTIAL",
+      "value": 10
+    },
+    {
+      "dimension": "OPERATIONS",
+      "axis": "MATURITY",
+      "value": 8
+    },
+    {
+      "dimension": "OPERATIONS",
+      "axis": "POTENTIAL",
+      "value": 4
+    },
+    {
+      "dimension": "FINANCE",
+      "axis": "MATURITY",
+      "value": 14
+    },
+    {
+      "dimension": "FINANCE",
+      "axis": "POTENTIAL",
+      "value": 4
+    },
+    {
+      "dimension": "LEGAL",
+      "axis": "MATURITY",
+      "value": 24
+    },
+    {
+      "dimension": "LEGAL",
+      "axis": "POTENTIAL",
+      "value": 16
+    },
+    {
+      "dimension": "MARKET",
+      "axis": "MATURITY",
+      "value": 6
+    },
+    {
+      "dimension": "MARKET",
+      "axis": "POTENTIAL",
+      "value": 22
+    },
+    {
+      "dimension": "AUDIENCE",
+      "axis": "MATURITY",
+      "value": 10
+    },
+    {
+      "dimension": "AUDIENCE",
+      "axis": "POTENTIAL",
+      "value": 14
+    },
+    {
+      "dimension": "RELATIONSHIPS",
+      "axis": "MATURITY",
+      "value": 0
+    },
+    {
+      "dimension": "RELATIONSHIPS",
+      "axis": "POTENTIAL",
+      "value": 0
+    },
+    {
+      "dimension": "DATA",
+      "axis": "MATURITY",
+      "value": 12
+    },
+    {
+      "dimension": "DATA",
+      "axis": "POTENTIAL",
+      "value": 12
+    },
+    {
+      "dimension": "REVENUE",
+      "axis": "MATURITY",
+      "value": 16
+    },
+    {
+      "dimension": "REVENUE",
+      "axis": "POTENTIAL",
+      "value": 18
+    }
+  ],
+  "measurements": [
+    {
+      "questionCode": "prd_f03_01",
+      "dimension": "PRODUCT",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "prd_f03_02",
+      "dimension": "PRODUCT",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ope_f03_01",
+      "dimension": "OPERATIONS",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ope_f03_02",
+      "dimension": "OPERATIONS",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "dat_f03_01",
+      "dimension": "DATA",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "dat_f03_02",
+      "dimension": "DATA",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "leg_f03_01",
+      "dimension": "LEGAL",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "leg_f03_02",
+      "dimension": "LEGAL",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "leg_f03_03",
+      "dimension": "LEGAL",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "leg_f03_04",
+      "dimension": "LEGAL",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 2.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "mer_f03_01",
+      "dimension": "MARKET",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "mer_f03_02",
+      "dimension": "MARKET",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 2.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "aud_f03_01",
+      "dimension": "AUDIENCE",
+      "axes": [
+        "MATURITY",
+        "POTENTIAL"
+      ],
+      "points": {
+        "MATURITY": 4.0,
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "fin_f03_01",
+      "dimension": "FINANCE",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "fin_f03_02",
+      "dimension": "FINANCE",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ing_f03_01",
+      "dimension": "REVENUE",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ing_f03_02",
+      "dimension": "REVENUE",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ing_f03_03",
+      "dimension": "REVENUE",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 2.0
+      },
+      "evidence": "E3"
+    }
+  ],
+  "facts": {
+    "leg_f03_01": {
+      "separacion_composicion_fonograma_clara": true
+    },
+    "mer_f03_02": {
+      "separa_capa1_de_impacto_externo": true
+    },
+    "ing_f03_03": {
+      "activo_genera_regalias_actuales": true
+    }
+  },
+  "expected": {
+    "maturity": {
+      "score": 3.8400000000000003,
+      "visibleScore": 3.84,
+      "level": "Formalizado",
+      "nearBoundary": false,
+      "answered": 11,
+      "applicable": 11,
+      "questionCoveragePct": 100.0,
+      "weightCoveragePct": 100.0,
+      "sufficientCoverage": true,
+      "dimensionsWithoutData": [],
+      "dimensionsNotApplicable": [],
+      "criticalDimensionsWithoutData": [],
+      "dimensionAverages": {
+        "STRATEGY": null,
+        "PRODUCT": 4.0,
+        "OPERATIONS": 4.0,
+        "FINANCE": 4.0,
+        "LEGAL": 3.6666666666666665,
+        "MARKET": 4.0,
+        "AUDIENCE": 4.0,
+        "RELATIONSHIPS": null,
+        "DATA": 4.0,
+        "REVENUE": 3.5
+      }
+    },
+    "potential": {
+      "score": 2.6599999999999997,
+      "visibleScore": 2.66,
+      "level": "Emergente",
+      "nearBoundary": false,
+      "answered": 8,
+      "applicable": 8,
+      "questionCoveragePct": 100.0,
+      "weightCoveragePct": 100.0,
+      "sufficientCoverage": true,
+      "dimensionsWithoutData": [],
+      "dimensionsNotApplicable": [],
+      "criticalDimensionsWithoutData": [],
+      "dimensionAverages": {
+        "STRATEGY": null,
+        "PRODUCT": 4.0,
+        "OPERATIONS": 3.0,
+        "FINANCE": 3.0,
+        "LEGAL": 2.0,
+        "MARKET": 2.0,
+        "AUDIENCE": 3.0,
+        "RELATIONSHIPS": null,
+        "DATA": 4.0,
+        "REVENUE": 2.0
+      }
+    },
+    "confidence": {
+      "maturity": 0.65,
+      "potential": 0.65,
+      "general": 0.65,
+      "band": "Medio",
+      "weakSupport": false
+    },
+    "rules": [],
+    "axisGap": null,
+    "humanReviewRequired": false
+  }
+}

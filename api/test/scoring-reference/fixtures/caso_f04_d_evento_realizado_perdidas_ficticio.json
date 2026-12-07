@@ -1,0 +1,423 @@
+{
+  "case": "caso_f04_d_evento_realizado_perdidas_ficticio",
+  "profile": "EVENT",
+  "methodology": "F04-EXP-0.1",
+  "weights": [
+    {
+      "dimension": "STRATEGY",
+      "axis": "MATURITY",
+      "value": 6
+    },
+    {
+      "dimension": "STRATEGY",
+      "axis": "POTENTIAL",
+      "value": 6
+    },
+    {
+      "dimension": "PRODUCT",
+      "axis": "MATURITY",
+      "value": 8
+    },
+    {
+      "dimension": "PRODUCT",
+      "axis": "POTENTIAL",
+      "value": 14
+    },
+    {
+      "dimension": "OPERATIONS",
+      "axis": "MATURITY",
+      "value": 16
+    },
+    {
+      "dimension": "OPERATIONS",
+      "axis": "POTENTIAL",
+      "value": 8
+    },
+    {
+      "dimension": "FINANCE",
+      "axis": "MATURITY",
+      "value": 16
+    },
+    {
+      "dimension": "FINANCE",
+      "axis": "POTENTIAL",
+      "value": 4
+    },
+    {
+      "dimension": "LEGAL",
+      "axis": "MATURITY",
+      "value": 14
+    },
+    {
+      "dimension": "LEGAL",
+      "axis": "POTENTIAL",
+      "value": 6
+    },
+    {
+      "dimension": "MARKET",
+      "axis": "MATURITY",
+      "value": 12
+    },
+    {
+      "dimension": "MARKET",
+      "axis": "POTENTIAL",
+      "value": 16
+    },
+    {
+      "dimension": "AUDIENCE",
+      "axis": "MATURITY",
+      "value": 10
+    },
+    {
+      "dimension": "AUDIENCE",
+      "axis": "POTENTIAL",
+      "value": 16
+    },
+    {
+      "dimension": "RELATIONSHIPS",
+      "axis": "MATURITY",
+      "value": 4
+    },
+    {
+      "dimension": "RELATIONSHIPS",
+      "axis": "POTENTIAL",
+      "value": 12
+    },
+    {
+      "dimension": "DATA",
+      "axis": "MATURITY",
+      "value": 4
+    },
+    {
+      "dimension": "DATA",
+      "axis": "POTENTIAL",
+      "value": 6
+    },
+    {
+      "dimension": "REVENUE",
+      "axis": "MATURITY",
+      "value": 10
+    },
+    {
+      "dimension": "REVENUE",
+      "axis": "POTENTIAL",
+      "value": 12
+    }
+  ],
+  "measurements": [
+    {
+      "questionCode": "est_f04_01",
+      "dimension": "STRATEGY",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "est_f04_02",
+      "dimension": "STRATEGY",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "prd_f04_01",
+      "dimension": "PRODUCT",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "prd_f04_02",
+      "dimension": "PRODUCT",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ope_f04_01",
+      "dimension": "OPERATIONS",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ope_f04_02",
+      "dimension": "OPERATIONS",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "leg_f04_01",
+      "dimension": "LEGAL",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "leg_f04_02",
+      "dimension": "LEGAL",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "leg_f04_03",
+      "dimension": "LEGAL",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "mer_f04_01",
+      "dimension": "MARKET",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "mer_f04_02",
+      "dimension": "MARKET",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "aud_f04_01",
+      "dimension": "AUDIENCE",
+      "axes": [
+        "MATURITY",
+        "POTENTIAL"
+      ],
+      "points": {
+        "MATURITY": 5.0,
+        "POTENTIAL": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "rel_f04_01",
+      "dimension": "RELATIONSHIPS",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "rel_f04_02",
+      "dimension": "RELATIONSHIPS",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "dat_f04_01",
+      "dimension": "DATA",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 4.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "dat_f04_02",
+      "dimension": "DATA",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "fin_f04_01",
+      "dimension": "FINANCE",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 2.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "fin_f04_02",
+      "dimension": "FINANCE",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 1.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "fin_f04_03",
+      "dimension": "FINANCE",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 2.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ing_f04_01",
+      "dimension": "REVENUE",
+      "axes": [
+        "MATURITY"
+      ],
+      "points": {
+        "MATURITY": 3.0
+      },
+      "evidence": "E3"
+    },
+    {
+      "questionCode": "ing_f04_02",
+      "dimension": "REVENUE",
+      "axes": [
+        "POTENTIAL"
+      ],
+      "points": {
+        "POTENTIAL": 3.0
+      },
+      "evidence": "E3"
+    }
+  ],
+  "facts": {
+    "leg_f04_02": {
+      "permisos_criticos_pendientes_cerca_fecha": false
+    },
+    "ing_f04_02": {
+      "separa_impacto_turistico_de_ingresos": true
+    }
+  },
+  "expected": {
+    "maturity": {
+      "score": 3.6000000000000005,
+      "visibleScore": 3.6,
+      "level": "Formalizado",
+      "nearBoundary": false,
+      "answered": 12,
+      "applicable": 12,
+      "questionCoveragePct": 100.0,
+      "weightCoveragePct": 100.0,
+      "sufficientCoverage": true,
+      "dimensionsWithoutData": [],
+      "dimensionsNotApplicable": [],
+      "criticalDimensionsWithoutData": [],
+      "dimensionAverages": {
+        "STRATEGY": 4.0,
+        "PRODUCT": 4.0,
+        "OPERATIONS": 4.0,
+        "FINANCE": 1.5,
+        "LEGAL": 4.0,
+        "MARKET": 4.0,
+        "AUDIENCE": 5.0,
+        "RELATIONSHIPS": 4.0,
+        "DATA": 4.0,
+        "REVENUE": 3.0
+      }
+    },
+    "potential": {
+      "score": 3.26,
+      "visibleScore": 3.26,
+      "level": "Atractivo",
+      "nearBoundary": false,
+      "answered": 10,
+      "applicable": 10,
+      "questionCoveragePct": 100.0,
+      "weightCoveragePct": 100.0,
+      "sufficientCoverage": true,
+      "dimensionsWithoutData": [],
+      "dimensionsNotApplicable": [],
+      "criticalDimensionsWithoutData": [],
+      "dimensionAverages": {
+        "STRATEGY": 3.0,
+        "PRODUCT": 4.0,
+        "OPERATIONS": 3.0,
+        "FINANCE": 2.0,
+        "LEGAL": 3.0,
+        "MARKET": 3.0,
+        "AUDIENCE": 4.0,
+        "RELATIONSHIPS": 3.0,
+        "DATA": 3.0,
+        "REVENUE": 3.0
+      }
+    },
+    "confidence": {
+      "maturity": 0.65,
+      "potential": 0.65,
+      "general": 0.65,
+      "band": "Medio",
+      "weakSupport": false
+    },
+    "rules": [
+      {
+        "code": "DES-F04-01",
+        "type": "ECONOMIC_PERFORMANCE"
+      },
+      {
+        "code": "OPO-F04-01",
+        "type": "IMPROVEMENT"
+      }
+    ],
+    "axisGap": null,
+    "humanReviewRequired": true
+  }
+}

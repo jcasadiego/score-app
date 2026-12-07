@@ -110,7 +110,9 @@ Definido en `../../render.yaml`. Node 22, desde `apps/panel/`:
   - **Sección "Resultado"** del detalle (PF-25,
     `components/diagnostics/calculation-section.tsx`):
     - Muestra el cálculo vigente (el último exitoso), con su versión de
-      reglas y fecha. La salida del motor se ve legible y como texto.
+      reglas y fecha. La salida del motor se ve legible y como texto; los
+      objetos anidados (cobertura, alertas del motor interno, PF-97) como
+      `clave: valor`.
     - Un resultado del motor de prueba lleva la etiqueta **SIMULADO**.
     - Si el último intento está en curso o falló, lo avisa junto al vigente.
       Debajo va el historial, paginado en la URL (`?calcPage=`).

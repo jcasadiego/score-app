@@ -106,6 +106,21 @@ export class RulesService {
   }
 
   /**
+   * Número y pesos de la versión activa en una sola lectura (PF-97): el motor
+   * calcula con esos pesos y registra ese número, aunque otra versión se
+   * active mientras tanto. `null` si no hay versión activa.
+   */
+  async getActiveVersionWithWeights(): Promise<{
+    number: number;
+    weights: Weight[];
+  } | null> {
+    return this.prisma.ruleSetVersion.findFirst({
+      where: { status: RuleSetVersionStatus.ACTIVE },
+      select: { number: true, weights: WEIGHT_SELECT },
+    });
+  }
+
+  /**
    * Activa una versión sin pesos a nombre del sistema si no hay ninguna activa.
    * Solo para el adapter simulado, que no se admite en producción: así un
    * ambiente recién creado puede calcular sin pasar por el panel.

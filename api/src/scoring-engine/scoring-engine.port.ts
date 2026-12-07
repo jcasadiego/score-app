@@ -7,8 +7,29 @@ import type {
 
 export const SCORING_ENGINE_PORT = Symbol('SCORING_ENGINE_PORT');
 
-/** Motores disponibles (`SCORING_ENGINE_DRIVER`). PF-26 agregará el real. */
-export type ScoringEngineDriver = 'disabled' | 'stub';
+/**
+ * Motores disponibles (`SCORING_ENGINE_DRIVER`). `internal` es el motor propio
+ * con la metodología experimental (PF-97); PF-26 lo cierra con la definitiva.
+ */
+export type ScoringEngineDriver = 'disabled' | 'stub' | 'internal';
+
+/**
+ * Por qué el motor no puede calcular esta entrada. El cálculo queda `FAILED`
+ * con un mensaje fijo para el panel, sin detalles internos.
+ */
+export type ScoringInputIssue =
+  /** El cuestionario del diagnóstico no tiene preguntas puntuables (PF-98). */
+  | 'noMeasurements'
+  /** B2B sin distinguir empresa o profesional (PF-26). */
+  | 'b2bProfileUnknown';
+
+export class ScoringInputError extends Error {
+  override readonly name = 'ScoringInputError';
+
+  constructor(readonly issue: ScoringInputIssue) {
+    super(issue);
+  }
+}
 
 /**
  * Respuesta a una pregunta: el `value` de la opción elegida, la lista de

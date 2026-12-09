@@ -4,6 +4,7 @@ import {
   TranscriptionErrorCode,
 } from '../../generated/prisma/enums';
 import { CRM_PROVIDERS } from '../crm/crm.port';
+import { MARKET_DATA_DRIVERS } from '../market-data/market-data.port';
 import { STORAGE_DRIVERS } from '../storage/storage.port';
 import { TRANSCRIPTION_PROVIDERS } from '../transcription/transcription.port';
 import { hasEncryptedConnection } from '../prisma/database-roles';
@@ -99,6 +100,8 @@ const EnvSchema = z
     // experimental (PF-97, no en producción). Vacío en desarrollo =
     // `stub`; obligatorio con NODE_ENV=production.
     SCORING_ENGINE_DRIVER: optional(z.enum(['disabled', 'stub', 'internal'])),
+    // Datos de mercado de contraste en el panel (PF-114). Sin valor, `disabled`.
+    MARKET_DATA_DRIVER: optional(z.enum(MARKET_DATA_DRIVERS)),
     // IA (PF-32): proveedor y modelo por defecto, y por uso (`AI_FLAGS_*`,
     // `AI_REPORT_*`). `disabled` no llama a nadie; `stub` responde datos de
     // ejemplo sin costo. Vacío en desarrollo = `stub`; obligatorio con
@@ -452,6 +455,15 @@ const EnvSchema = z
         path: ['SCORING_ENGINE_DRIVER'],
         message:
           "con APP_ENV=production no admite 'stub' (el resultado es simulado)",
+      });
+    }
+    // Datos ficticios nunca pueden llegar a un caso real.
+    if (env.APP_ENV === 'production' && env.MARKET_DATA_DRIVER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MARKET_DATA_DRIVER'],
+        message:
+          "con APP_ENV=production no admite 'fake' (los datos son ficticios)",
       });
     }
     // La metodología del motor interno es experimental hasta PF-26.

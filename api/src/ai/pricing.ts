@@ -1,6 +1,6 @@
 /**
- * Precio por millón de tokens, en dólares, de la API de Anthropic (tarifas
- * estándar, sin caché ni descuentos). Solo para estimar el costo de cada
+ * Precio por millón de tokens, en dólares, de cada proveedor (tarifas
+ * estándar de pago, sin caché, lotes ni descuentos). Solo para estimar el costo de cada
  * llamada: la factura manda. Revisar al cambiar de modelo.
  */
 const PRICES_PER_MTOK: Record<string, { input: number; output: number }> = {
@@ -10,6 +10,10 @@ const PRICES_PER_MTOK: Record<string, { input: number; output: number }> = {
   'claude-sonnet-5-5': { input: 2, output: 10 },
   // Hasta 100K tokens de entrada; más allá cuesta $0.50 / $2.50.
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  // Google Gemini (revisado el 2026-12-09 en ai.google.dev/gemini-api/docs/pricing).
+  // Entrada de texto, imagen o audio al mismo precio; la salida incluye los
+  // tokens de razonamiento.
+  'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
 };
 
 /** Costo aproximado en dólares, o `null` si el modelo no tiene precio aquí. */

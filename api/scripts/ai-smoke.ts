@@ -3,7 +3,7 @@
  * y corre una tarea de prueba con el proveedor que diga la configuración del
  * uso `flags` (`AI_FLAGS_PROVIDER` o `AI_PROVIDER`; vacío = simulado). Los
  * datos son inventados e incluyen un intento de inyección, para comprobar que
- * no cambia la tarea. Con `claude` gasta tokens reales (pocos centavos).
+ * no cambia la tarea. Con `claude` o `gemini` gasta tokens reales (centavos).
  * Necesita Postgres arriba: la llamada queda en `ai_call_logs`.
  */
 import { NestFactory } from '@nestjs/core';

@@ -4,7 +4,9 @@ import type { z } from 'zod';
 export const AI_USES = ['flags', 'report'] as const;
 export type AiUse = (typeof AI_USES)[number];
 
-export type AiProviderName = 'disabled' | 'stub' | 'claude';
+/** Proveedores de IA. Fuente única para el tipo y para `validate-env.ts`. */
+export const AI_PROVIDERS = ['disabled', 'stub', 'claude', 'gemini'] as const;
+export type AiProviderName = (typeof AI_PROVIDERS)[number];
 
 /**
  * Un prompt versionado del repo. Las instrucciones son nuestras; los datos del

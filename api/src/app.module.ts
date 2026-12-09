@@ -15,6 +15,7 @@ import { LeadsModule } from './leads/leads.module';
 import { CrmModule } from './crm/crm.module';
 import { SecurityAlertsModule } from './security-alerts/security-alerts.module';
 import { TranscriptionModule } from './transcription/transcription.module';
+import { MarketDataModule } from './market-data/market-data.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -54,6 +55,7 @@ import { PrismaService } from './prisma/prisma.service';
     CrmModule,
     SecurityAlertsModule,
     TranscriptionModule,
+    MarketDataModule,
     AuditModule,
     AiModule,
     FlagsModule,

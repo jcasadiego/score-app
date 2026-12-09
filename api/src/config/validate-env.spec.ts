@@ -251,6 +251,31 @@ describe('validateEnv · motor de cálculo', () => {
   });
 });
 
+describe('validateEnv · datos de mercado (PF-114)', () => {
+  it('es opcional: sin valor queda desactivado', () => {
+    expect(validateEnv(PRODUCTION).MARKET_DATA_DRIVER).toBeUndefined();
+  });
+
+  it('con APP_ENV=production no admite datos ficticios', () => {
+    expect(() =>
+      validateEnv({ ...PRODUCTION, MARKET_DATA_DRIVER: 'fake' }),
+    ).toThrow(/MARKET_DATA_DRIVER: con APP_ENV=production no admite 'fake'/);
+  });
+
+  it('en QA sí admite datos ficticios', () => {
+    expect(
+      validateEnv({ ...PRODUCTION, APP_ENV: 'qa', MARKET_DATA_DRIVER: 'fake' })
+        .MARKET_DATA_DRIVER,
+    ).toBe('fake');
+  });
+
+  it('rechaza un proveedor todavía no construido', () => {
+    expect(() =>
+      validateEnv({ ...BASE, MARKET_DATA_DRIVER: 'chartmetric' }),
+    ).toThrow(/MARKET_DATA_DRIVER/);
+  });
+});
+
 describe('validateEnv · IA', () => {
   it('en desarrollo, el proveedor es opcional', () => {
     expect(validateEnv(BASE).AI_PROVIDER).toBeUndefined();

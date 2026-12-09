@@ -9,9 +9,11 @@ import {
   listCalculations,
 } from "@/lib/api/calculations";
 import { listFlags } from "@/lib/api/flags";
+import { getMarketData } from "@/lib/api/market-data";
 import { ApiError } from "@/lib/api/errors";
 import type { CalculationData } from "@/components/diagnostics/calculation-section";
 import type { FlagsData } from "@/components/diagnostics/flags-section";
+import type { MarketDataState } from "@/components/diagnostics/market-data-section";
 import { CALCULATIONS_PAGE_SIZE } from "@/lib/diagnostics/calculation-labels";
 import { MAX_PAGE } from "@/lib/users/limits";
 
@@ -20,6 +22,8 @@ export interface DiagnosticDetailData {
   /** Nulo si el diagnóstico todavía no se envió. */
   calculations: CalculationData | null;
   flags: FlagsData | null;
+  /** Datos de mercado de contraste (PF-114); nulo sin enviar. */
+  marketData: MarketDataState | null;
 }
 
 /** La página del historial de cálculos que pide la URL (`calcPage`). */
@@ -42,9 +46,10 @@ export async function loadDiagnosticDetail(
   const diagnostic = await getDiagnostic(token, id);
   // Sin enviar no hay cálculos: no se consultan.
   if (diagnostic.status !== "COMPLETED") {
-    return { diagnostic, calculations: null, flags: null };
+    return { diagnostic, calculations: null, flags: null, marketData: null };
   }
-  const [engine, current, latestPage, history, flags] = await Promise.all([
+  const [engine, current, latestPage, history, flags, marketData] =
+    await Promise.all([
     getScoringEngineStatus(token),
     getCurrentCalculation(token, id),
     listCalculations(token, id, 1, 1),
@@ -60,6 +65,17 @@ export async function loadDiagnosticDetail(
         };
       },
     ),
+    // Igual que las alertas: si fallan, el resto del caso se muestra.
+    getMarketData(token, id).then(
+      (data): MarketDataState => ({ data }),
+      (error: unknown): MarketDataState => {
+        if (error instanceof ApiError && error.status === 401) throw error;
+        return {
+          data: null,
+          error: "No pudimos cargar los datos de mercado. Recarga la página.",
+        };
+      },
+    ),
   ]);
   return {
     diagnostic,
@@ -70,5 +86,6 @@ export async function loadDiagnosticDetail(
       history,
     },
     flags,
+    marketData,
   };
 }

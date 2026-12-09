@@ -45,6 +45,7 @@ export default async function DiagnosticPage({
       diagnostic={data.diagnostic}
       calculations={data.calculations}
       flags={data.flags}
+      marketData={data.marketData}
       calculationOptions={recalculationOptions(
         data.diagnostic.review?.status === "APPROVED",
         session.role === "ADMIN",

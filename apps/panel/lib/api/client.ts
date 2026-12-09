@@ -99,6 +99,15 @@ async function buildError(
   if (response.status === 404) {
     return new ApiError(404, messages.notFound, body?.code);
   }
+  // Límite de frecuencia propio de un recurso o proveedor externo caído
+  // (datos de mercado): el mensaje de la API dice qué pasó.
+  if (response.status === 429 || response.status === 502) {
+    return new ApiError(
+      response.status,
+      body?.detail ?? GENERIC_ERROR_MESSAGE,
+      body?.code,
+    );
+  }
   if (response.status === 503) {
     return new ApiError(
       503,

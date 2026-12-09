@@ -5,6 +5,7 @@ import {
   Alert,
   App,
   Button,
+  Checkbox,
   Flex,
   Form,
   Input,
@@ -67,6 +68,9 @@ interface QuestionFormValues {
   /** Sin valor = informativa. */
   dimension?: ScoringDimension;
   axes?: ScoringAxis[];
+  asksCertainty?: boolean;
+  allowsUnknown?: boolean;
+  allowsNotApplicable?: boolean;
   options: OptionFormValues[];
 }
 
@@ -156,6 +160,9 @@ export function QuestionModal({
       allowsVoice: isFreeText && values.allowsVoice === true,
       dimension: dim,
       axes: questionAxes,
+      asksCertainty: !!dim && values.asksCertainty === true,
+      allowsUnknown: !!dim && values.allowsUnknown === true,
+      allowsNotApplicable: !!dim && values.allowsNotApplicable === true,
       options: isFreeText
         ? []
         : (values.options ?? []).map((option) => ({
@@ -240,6 +247,9 @@ export function QuestionModal({
                 allowsVoice: question.allowsVoice,
                 dimension: question.dimension ?? undefined,
                 axes: question.axes,
+                asksCertainty: question.asksCertainty,
+                allowsUnknown: question.allowsUnknown,
+                allowsNotApplicable: question.allowsNotApplicable,
                 options: question.options.map(optionValues),
               }
             : {
@@ -248,6 +258,9 @@ export function QuestionModal({
                 maxLength: DEFAULT_FREE_TEXT_LENGTH,
                 allowsVoice: false,
                 axes: [],
+                asksCertainty: false,
+                allowsUnknown: false,
+                allowsNotApplicable: false,
                 options: [
                   { text: "", value: "" },
                   { text: "", value: "" },
@@ -368,6 +381,29 @@ export function QuestionModal({
               </Form.Item>
             )}
           </Flex>
+        )}
+
+        {scored && (
+          <Form.Item
+            label="Cómo puede responder el cliente"
+            extra="Lo que vale cada caso en el cálculo lo fija la metodología; el cliente solo ve las opciones."
+          >
+            <Flex vertical gap={4}>
+              <Form.Item name="asksCertainty" valuePropName="checked" noStyle>
+                <Checkbox>
+                  Pide certeza: al elegir una opción indica si es segura o aproximada
+                </Checkbox>
+              </Form.Item>
+              <Form.Item name="allowsUnknown" valuePropName="checked" noStyle>
+                <Checkbox>
+                  Permite &quot;No sé&quot;: aclara si no tiene el dato o si confirma que no existe
+                </Checkbox>
+              </Form.Item>
+              <Form.Item name="allowsNotApplicable" valuePropName="checked" noStyle>
+                <Checkbox>Permite &quot;No aplica&quot;</Checkbox>
+              </Form.Item>
+            </Flex>
+          </Form.Item>
         )}
 
         {isChoice && (

@@ -122,6 +122,10 @@ function toQuestionInput(raw: unknown): QuestionInput | null {
     allowsVoice: isFreeText && q.allowsVoice === true,
     dimension,
     axes,
+    // Certeza, "No sé" y "No aplica" solo en una puntuable (PF-106).
+    asksCertainty: !!dimension && q.asksCertainty === true,
+    allowsUnknown: !!dimension && q.allowsUnknown === true,
+    allowsNotApplicable: !!dimension && q.allowsNotApplicable === true,
     options: isFreeText ? [] : options,
   };
 }

@@ -60,6 +60,11 @@ export function QuestionCard({
             ) : (
               <Tag>Informativa</Tag>
             )}
+            {question.asksCertainty && <Tag color={INFO_TAG_COLORS.neutral}>Pide certeza</Tag>}
+            {question.allowsUnknown && <Tag color={INFO_TAG_COLORS.neutral}>Admite &quot;No sé&quot;</Tag>}
+            {question.allowsNotApplicable && (
+              <Tag color={INFO_TAG_COLORS.neutral}>Admite &quot;No aplica&quot;</Tag>
+            )}
             <Typography.Text type="secondary" code>
               {question.code}
             </Typography.Text>

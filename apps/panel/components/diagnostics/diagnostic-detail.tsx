@@ -136,9 +136,22 @@ export function AnswerValue({
   );
 }
 
+/** Respuestas sin opciones (PF-106). El detalle completo llega con PF-111. */
+const ANSWER_STATE_LABELS = {
+  UNKNOWN_FACT: "No sé: no tiene el dato",
+  CONFIRMED_ABSENCE: "No sé: confirma que no existe",
+  NOT_APPLICABLE: "No aplica",
+} as const;
+
+const CERTAINTY_LABELS = { SURE: "Segura", APPROXIMATE: "Aproximada" } as const;
+
 export function AnswerView({ question }: { question: DiagnosticQuestion }) {
   if (!question.answer) {
     return <Typography.Text type="secondary">Sin responder</Typography.Text>;
+  }
+  const { kind, certainty } = question.answer;
+  if (kind !== "ANSWERED") {
+    return <Tag style={{ marginInlineEnd: 0 }}>{ANSWER_STATE_LABELS[kind]}</Tag>;
   }
   // Solo con voz: la grabación y su transcripción se muestran aparte.
   if (question.type === "FREE_TEXT" && !question.answer.text) {
@@ -149,12 +162,21 @@ export function AnswerView({ question }: { question: DiagnosticQuestion }) {
     );
   }
   const chosen = new Set(question.answer.optionIds);
-  return (
+  const value = (
     <AnswerValue
       type={question.type}
       text={question.answer.text}
       options={question.options.filter((option) => chosen.has(option.id))}
     />
+  );
+  if (!certainty) return value;
+  return (
+    <Flex vertical gap={4}>
+      {value}
+      <Typography.Text type="secondary">
+        Certeza: {CERTAINTY_LABELS[certainty]}
+      </Typography.Text>
+    </Flex>
   );
 }
 

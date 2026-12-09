@@ -6,6 +6,7 @@ import { AuditService } from '../audit/audit.service';
 import type { ValidatedEnv } from '../config/validate-env';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClaudeAiAdapter } from './adapters/claude-ai.adapter';
+import { GeminiAiAdapter } from './adapters/gemini-ai.adapter';
 import { SimulatedAiAdapter } from './adapters/simulated-ai.adapter';
 import {
   AiProviderAdapter,
@@ -23,8 +24,18 @@ import { minimize } from './minimize';
 import { estimateCostUsd } from './pricing';
 import { buildSystem, buildUserContent } from './prompt-envelope';
 
-/** Modelo por defecto si la configuración no nombra otro. */
-export const DEFAULT_AI_MODEL = 'claude-opus-5-5';
+/**
+ * Modelo por defecto de cada proveedor, si la configuración no nombra otro.
+ * El modelo lo fija el equipo por entorno, nunca el cliente ni el panel
+ * (decidido por José el 2026-12-09, PF-116). `stub` y `disabled` conservan el
+ * de Claude como etiqueta: no llaman a nadie.
+ */
+export const DEFAULT_AI_MODELS: Record<AiProviderName, string> = {
+  claude: 'claude-opus-5-5',
+  gemini: 'gemini-3.5-flash-lite',
+  stub: 'claude-opus-5-5',
+  disabled: 'claude-opus-5-5',
+};
 /** Tope de salida por llamada (sin streaming, para no rozar timeouts HTTP). */
 export const MAX_OUTPUT_TOKENS = 16_000;
 
@@ -52,17 +63,22 @@ export class AiService {
     private readonly config: ConfigService<ValidatedEnv, true>,
   ) {}
 
-  /** Proveedor y modelo de un uso: el del uso, si no el general. */
+  /**
+   * Proveedor y modelo de un uso: el del uso, si no el general. `AI_MODEL`
+   * solo vale si el uso tiene el proveedor general: el nombre de un modelo es
+   * de un proveedor, y con otro la llamada fallaría. Sin modelo, el del
+   * proveedor.
+   */
   configFor(use: AiUse): UseConfig {
     const key = use.toUpperCase() as 'FLAGS' | 'REPORT';
-    const provider =
-      this.config.get(`AI_${key}_PROVIDER`, { infer: true }) ??
-      this.config.get('AI_PROVIDER', { infer: true }) ??
-      'stub';
+    const general = this.config.get('AI_PROVIDER', { infer: true });
+    const own = this.config.get(`AI_${key}_PROVIDER`, { infer: true });
+    const provider = own ?? general ?? 'stub';
+    const inheritsModel = !own || own === general;
     const model =
       this.config.get(`AI_${key}_MODEL`, { infer: true }) ??
-      this.config.get('AI_MODEL', { infer: true }) ??
-      DEFAULT_AI_MODEL;
+      (inheritsModel ? this.config.get('AI_MODEL', { infer: true }) : null) ??
+      DEFAULT_AI_MODELS[provider];
     return { provider, model };
   }
 
@@ -129,16 +145,28 @@ export class AiService {
   private adapter(provider: Exclude<AiProviderName, 'disabled'>) {
     let adapter = this.adapters.get(provider);
     if (!adapter) {
-      adapter =
-        provider === 'claude'
-          ? new ClaudeAiAdapter(
-              // validate-env la exige con este proveedor.
-              this.config.get('ANTHROPIC_API_KEY', { infer: true }) as string,
-            )
-          : new SimulatedAiAdapter();
+      adapter = this.createAdapter(provider);
       this.adapters.set(provider, adapter);
     }
     return adapter;
+  }
+
+  private createAdapter(
+    provider: Exclude<AiProviderName, 'disabled'>,
+  ): AiProviderAdapter {
+    // validate-env exige la llave de cada proveedor real que se elija.
+    switch (provider) {
+      case 'claude':
+        return new ClaudeAiAdapter(
+          this.config.get('ANTHROPIC_API_KEY', { infer: true }) as string,
+        );
+      case 'gemini':
+        return new GeminiAiAdapter({
+          apiKey: this.config.get('GEMINI_API_KEY', { infer: true }) as string,
+        });
+      case 'stub':
+        return new SimulatedAiAdapter();
+    }
   }
 
   /**
@@ -157,12 +185,19 @@ export class AiService {
   ): Promise<string | undefined> {
     const { response, failure } = call;
     const servedModel = response?.servedModel ?? null;
+    // Por el modelo que respondió; si no tiene precio (una versión puntual,
+    // como la que informa Gemini), por el pedido.
     const cost = response
-      ? estimateCostUsd(
+      ? (estimateCostUsd(
           servedModel ?? call.model,
           response.inputTokens,
           response.outputTokens,
-        )
+        ) ??
+        estimateCostUsd(
+          call.model,
+          response.inputTokens,
+          response.outputTokens,
+        ))
       : null;
     let logId: string | undefined;
     try {

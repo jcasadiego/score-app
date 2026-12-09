@@ -6,6 +6,7 @@ import {
 import { CRM_PROVIDERS } from '../crm/crm.port';
 import { MARKET_DATA_DRIVERS } from '../market-data/market-data.port';
 import { STORAGE_DRIVERS } from '../storage/storage.port';
+import { AI_PROVIDERS } from '../ai/ai.types';
 import { TRANSCRIPTION_PROVIDERS } from '../transcription/transcription.port';
 import { hasEncryptedConnection } from '../prisma/database-roles';
 import { isSecureOrigin, parseCorsOrigins } from './cors';
@@ -20,7 +21,6 @@ const optional = <T extends z.ZodType>(schema: T) =>
  * adelante (ej. un JWT_SECRET undefined que rompe silenciosamente la
  * firma de tokens).
  */
-const AI_PROVIDERS = ['disabled', 'stub', 'claude'] as const;
 
 const EnvSchema = z
   .object({
@@ -102,10 +102,11 @@ const EnvSchema = z
     SCORING_ENGINE_DRIVER: optional(z.enum(['disabled', 'stub', 'internal'])),
     // Datos de mercado de contraste en el panel (PF-114). Sin valor, `disabled`.
     MARKET_DATA_DRIVER: optional(z.enum(MARKET_DATA_DRIVERS)),
-    // IA (PF-32): proveedor y modelo por defecto, y por uso (`AI_FLAGS_*`,
-    // `AI_REPORT_*`). `disabled` no llama a nadie; `stub` responde datos de
-    // ejemplo sin costo. Vacío en desarrollo = `stub`; obligatorio con
-    // NODE_ENV=production.
+    // IA (PF-32, PF-117): proveedor y modelo por defecto, y por uso
+    // (`AI_FLAGS_*`, `AI_REPORT_*`). `AI_MODEL` solo vale para los usos con el
+    // proveedor general; sin modelo, el de cada proveedor (`ai.service.ts`).
+    // `disabled` no llama a nadie; `stub` responde datos de ejemplo sin costo.
+    // Vacío en desarrollo = `stub`; obligatorio con NODE_ENV=production.
     AI_PROVIDER: optional(z.enum(AI_PROVIDERS)),
     AI_MODEL: optional(z.string().max(64)),
     AI_FLAGS_PROVIDER: optional(z.enum(AI_PROVIDERS)),
@@ -122,6 +123,8 @@ const EnvSchema = z
       .max(600_000)
       .default(60_000),
     ANTHROPIC_API_KEY: optional(z.string().min(1)),
+    // Llave de la API de Gemini (PF-117), para el proveedor `gemini`.
+    GEMINI_API_KEY: optional(z.string().min(1)),
     // `log` no envía nada real (desarrollo); `resend` envía de verdad.
     MAIL_DRIVER: z.enum(['log', 'resend']).default('log'),
     RESEND_API_KEY: optional(z.string()),
@@ -445,6 +448,13 @@ const EnvSchema = z
           code: 'custom',
           path: ['ANTHROPIC_API_KEY'],
           message: `obligatoria con ${key}=claude`,
+        });
+      }
+      if (provider === 'gemini' && !env.GEMINI_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['GEMINI_API_KEY'],
+          message: `obligatoria con ${key}=gemini`,
         });
       }
     }

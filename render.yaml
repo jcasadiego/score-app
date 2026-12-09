@@ -114,6 +114,11 @@ services:
         value: stub
       - key: AI_PROVIDER
         value: stub
+      # Gemini (PF-117/PF-120): con AI_PROVIDER=gemini, la llave del proyecto de
+      # AI Studio con facturación. Cargarla a mano: el deploy no sincroniza el
+      # Blueprint.
+      - key: GEMINI_API_KEY
+        sync: false
       # CRM (PF-80/PF-82): `simulated` no saca datos de SCORE. Para enviar a
       # Funnel Up, `funnelup` con token y subcuenta (cargados a mano: el deploy
       # no sincroniza el Blueprint). La subcuenta es la real de MFP: en QA cada

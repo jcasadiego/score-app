@@ -309,6 +309,19 @@ describe('validateEnv · IA', () => {
     ).toBe('claude');
   });
 
+  it('con gemini exige su API key, también si solo un uso lo pide', () => {
+    expect(() =>
+      validateEnv({ ...BASE, AI_REPORT_PROVIDER: 'gemini' }),
+    ).toThrow(/GEMINI_API_KEY: obligatoria con AI_REPORT_PROVIDER=gemini/);
+    expect(
+      validateEnv({
+        ...BASE,
+        AI_PROVIDER: 'gemini',
+        GEMINI_API_KEY: 'llave-de-prueba',
+      }).AI_PROVIDER,
+    ).toBe('gemini');
+  });
+
   it('rechaza un proveedor desconocido', () => {
     expect(() => validateEnv({ ...BASE, AI_PROVIDER: 'openai' })).toThrow(
       /AI_PROVIDER/,

@@ -208,14 +208,19 @@ En QA y PROD la API no se conecta como dueña del esquema:
     y un esquema zod de la respuesta. El módulo no sabe qué proveedor hay
     detrás.
   - **Proveedores** (`AiProviderAdapter`): `claude` (SDK oficial de
-    Anthropic, salida estructurada) y `stub` (ejemplo que cumple el esquema,
-    sin costo). Agregar otro es escribir un adapter nuevo.
+    Anthropic, salida estructurada), `gemini` (Google, `generateContent` por
+    HTTPS sin SDK, salida JSON con `responseJsonSchema` y `store: false`,
+    PF-117) y `stub` (ejemplo que cumple el esquema, sin costo). Agregar otro
+    es escribir un adapter nuevo.
   - **Configuración:** `AI_PROVIDER`/`AI_MODEL` por defecto, y
     `AI_FLAGS_*`/`AI_REPORT_*` por uso. `disabled` apaga la IA.
-    - Modelo por defecto: `claude-opus-5-5`, con el fallback del servidor si
-      declina por seguridad.
+    - Modelo por defecto según el proveedor: `claude-opus-5-5` (con el
+      fallback del servidor si declina por seguridad) o
+      `gemini-3.5-flash-lite`. `AI_MODEL` solo pasa a los usos con el
+      proveedor general. El modelo lo fija el equipo por entorno.
     - Con `APP_ENV=production` no se admite `stub`.
-    - Con `claude`, `ANTHROPIC_API_KEY` es obligatoria.
+    - Con `claude`, `ANTHROPIC_API_KEY` es obligatoria; con `gemini`,
+      `GEMINI_API_KEY`.
   - **Seguridad:**
     - Los datos se minimizan antes de salir (`minimize.ts`): rechaza claves de
       contacto y enmascara correos, teléfonos y los textos de `redact`.

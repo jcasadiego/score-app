@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import { GeminiAiAdapter } from './adapters/gemini-ai.adapter';
 import { SimulatedAiAdapter } from './adapters/simulated-ai.adapter';
 import { AiProviderError } from './ai-provider.port';
 import { AiService } from './ai.service';
@@ -54,16 +55,62 @@ describe('AiService', () => {
   });
 
   it('elige proveedor y modelo por uso, con el general como respaldo', () => {
-    env.AI_PROVIDER = 'disabled';
+    env.AI_PROVIDER = 'claude';
     env.AI_MODEL = 'claude-sonnet-5-5';
-    env.AI_REPORT_PROVIDER = 'stub';
+    env.AI_REPORT_PROVIDER = 'claude';
     expect(service.configFor('flags')).toEqual({
-      provider: 'disabled',
+      provider: 'claude',
       model: 'claude-sonnet-5-5',
     });
     expect(service.configFor('report')).toEqual({
-      provider: 'stub',
+      provider: 'claude',
       model: 'claude-sonnet-5-5',
+    });
+    env.AI_REPORT_MODEL = 'claude-opus-5-5';
+    expect(service.configFor('report').model).toBe('claude-opus-5-5');
+  });
+
+  it('sin modelo usa el de cada proveedor', () => {
+    env.AI_PROVIDER = 'gemini';
+    expect(service.configFor('flags')).toEqual({
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
+    });
+    env.AI_PROVIDER = 'claude';
+    expect(service.configFor('flags').model).toBe('claude-opus-5-5');
+  });
+
+  it('el modelo general no pasa a un uso con otro proveedor', () => {
+    env.AI_PROVIDER = 'gemini';
+    env.AI_MODEL = 'gemini-3.6-flash';
+    env.AI_REPORT_PROVIDER = 'claude';
+    expect(service.configFor('flags').model).toBe('gemini-3.6-flash');
+    expect(service.configFor('report')).toEqual({
+      provider: 'claude',
+      model: 'claude-opus-5-5',
+    });
+  });
+
+  it('con gemini llama al adapter de Gemini y estima el costo por el modelo pedido', async () => {
+    env.AI_PROVIDER = 'gemini';
+    env.GEMINI_API_KEY = 'llave-de-prueba';
+    const complete = vi
+      .spyOn(GeminiAiAdapter.prototype, 'complete')
+      .mockResolvedValue({
+        text: '{"answered":2,"summary":"ok"}',
+        // Una versión puntual sin precio propio en la tabla.
+        servedModel: 'gemini-3.5-flash-lite-001',
+        inputTokens: 100_000,
+        outputTokens: 10_000,
+      });
+    const result = await service.run(TASK);
+    expect(result).toMatchObject({ ok: true, simulated: false });
+    expect(complete.mock.calls[0][0].model).toBe('gemini-3.5-flash-lite');
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
+      servedModel: 'gemini-3.5-flash-lite-001',
+      estimatedCostUsd: 0.055,
     });
   });
 

@@ -30,6 +30,7 @@ import {
   CODE_MAX,
   CODE_PATTERN,
   DEFAULT_FREE_TEXT_LENGTH,
+  FACT_PROMPT_MAX,
   FREE_TEXT_MAX_LENGTH,
   HELP_TEXT_MAX,
   MAX_OPTIONS,
@@ -47,9 +48,12 @@ import {
   DIMENSIONS,
   EVIDENCE_LABELS,
   EVIDENCE_LEVELS,
+  FACT_CODES,
+  FACT_LABELS,
   POINTS_MAX,
   POINTS_MIN,
   type EvidenceLevel,
+  type FactCode,
   type ScoringAxis,
   type ScoringDimension,
 } from "@/lib/rules/labels";
@@ -71,6 +75,9 @@ interface QuestionFormValues {
   asksCertainty?: boolean;
   allowsUnknown?: boolean;
   allowsNotApplicable?: boolean;
+  /** Sin valor = no recoge hecho (PF-107). */
+  factCode?: FactCode;
+  factPrompt?: string;
   options: OptionFormValues[];
 }
 
@@ -131,6 +138,7 @@ export function QuestionModal({
   const type = Form.useWatch("type", form);
   const dimension = Form.useWatch("dimension", form);
   const axes = Form.useWatch("axes", form) ?? [];
+  const factCode = Form.useWatch("factCode", form);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{
     title: string;
@@ -163,6 +171,8 @@ export function QuestionModal({
       asksCertainty: !!dim && values.asksCertainty === true,
       allowsUnknown: !!dim && values.allowsUnknown === true,
       allowsNotApplicable: !!dim && values.allowsNotApplicable === true,
+      factCode: (!!dim && values.factCode) || null,
+      factPrompt: (!!dim && values.factCode && values.factPrompt) || null,
       options: isFreeText
         ? []
         : (values.options ?? []).map((option) => ({
@@ -250,6 +260,8 @@ export function QuestionModal({
                 asksCertainty: question.asksCertainty,
                 allowsUnknown: question.allowsUnknown,
                 allowsNotApplicable: question.allowsNotApplicable,
+                factCode: question.factCode ?? undefined,
+                factPrompt: question.factPrompt ?? undefined,
                 options: question.options.map(optionValues),
               }
             : {
@@ -404,6 +416,44 @@ export function QuestionModal({
               </Form.Item>
             </Flex>
           </Form.Item>
+        )}
+
+        {scored && (
+          <Flex gap={12} wrap>
+            <Form.Item
+              name="factCode"
+              label="Hecho que recoge"
+              extra="Lo leen las alertas KO y de coherencia. El cliente solo ve la subpregunta."
+              style={{ flex: "1 1 280px" }}
+            >
+              <Select
+                allowClear
+                placeholder="Ninguno"
+                options={FACT_CODES.map((c) => ({ value: c, label: FACT_LABELS[c] }))}
+              />
+            </Form.Item>
+            {factCode && (
+              <Form.Item
+                name="factPrompt"
+                label="Subpregunta (Sí / No / No sé)"
+                style={{ flex: "1 1 280px" }}
+                rules={[
+                  {
+                    required: true,
+                    whitespace: true,
+                    message: "Escribe la subpregunta que verá el cliente.",
+                  },
+                  { max: FACT_PROMPT_MAX },
+                ]}
+              >
+                <Input.TextArea
+                  autoSize={{ minRows: 1, maxRows: 4 }}
+                  maxLength={FACT_PROMPT_MAX}
+                  placeholder="Ej.: ¿Tu repertorio genera ingresos hoy?"
+                />
+              </Form.Item>
+            )}
+          </Flex>
         )}
 
         {isChoice && (

@@ -145,11 +145,13 @@ const ANSWER_STATE_LABELS = {
 
 const CERTAINTY_LABELS = { SURE: "Segura", APPROXIMATE: "Aproximada" } as const;
 
+const FACT_VALUE_LABELS = { YES: "Sí", NO: "No", UNKNOWN: "No sé" } as const;
+
 export function AnswerView({ question }: { question: DiagnosticQuestion }) {
   if (!question.answer) {
     return <Typography.Text type="secondary">Sin responder</Typography.Text>;
   }
-  const { kind, certainty } = question.answer;
+  const { kind, certainty, fact } = question.answer;
   if (kind !== "ANSWERED") {
     return <Tag style={{ marginInlineEnd: 0 }}>{ANSWER_STATE_LABELS[kind]}</Tag>;
   }
@@ -169,13 +171,20 @@ export function AnswerView({ question }: { question: DiagnosticQuestion }) {
       options={question.options.filter((option) => chosen.has(option.id))}
     />
   );
-  if (!certainty) return value;
+  if (!certainty && !question.factPrompt) return value;
   return (
     <Flex vertical gap={4}>
       {value}
-      <Typography.Text type="secondary">
-        Certeza: {CERTAINTY_LABELS[certainty]}
-      </Typography.Text>
+      {certainty && (
+        <Typography.Text type="secondary">
+          Certeza: {CERTAINTY_LABELS[certainty]}
+        </Typography.Text>
+      )}
+      {question.factPrompt && (
+        <Typography.Text type="secondary">
+          {question.factPrompt} {fact ? FACT_VALUE_LABELS[fact] : "Sin responder"}
+        </Typography.Text>
+      )}
     </Flex>
   );
 }

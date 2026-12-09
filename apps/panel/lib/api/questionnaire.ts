@@ -5,6 +5,7 @@ import type { QuestionType } from "@/lib/diagnostics/labels";
 import type { QuestionnaireVersionStatus } from "@/lib/questionnaire/labels";
 import type {
   EvidenceLevel,
+  FactCode,
   ScoringAxis,
   ScoringDimension,
 } from "@/lib/rules/labels";
@@ -43,6 +44,9 @@ export interface QuestionnaireQuestion {
   asksCertainty: boolean;
   allowsUnknown: boolean;
   allowsNotApplicable: boolean;
+  /** Hecho que recoge (PF-107), con el texto de su subpregunta; o `null`. */
+  factCode: FactCode | null;
+  factPrompt: string | null;
   options: QuestionnaireOption[];
 }
 
@@ -79,6 +83,9 @@ export interface QuestionInput {
   asksCertainty: boolean;
   allowsUnknown: boolean;
   allowsNotApplicable: boolean;
+  /** Se envían siempre (PF-107); solo valen con dimensión y van juntos. */
+  factCode: FactCode | null;
+  factPrompt: string | null;
   options: {
     text: string;
     value: string;

@@ -62,6 +62,9 @@ export type AnswerKind =
 
 export type AnswerCertainty = "SURE" | "APPROXIMATE";
 
+/** Respuesta al hecho de la pregunta (PF-107). */
+export type FactValue = "YES" | "NO" | "UNKNOWN";
+
 export interface DiagnosticQuestion {
   id: string;
   code: string;
@@ -71,6 +74,8 @@ export interface DiagnosticQuestion {
   required: boolean;
   position: number;
   allowsVoice: boolean;
+  /** Subpregunta Sí / No / No sé del hecho (PF-107), o `null`. */
+  factPrompt: string | null;
   options: { id: string; text: string; value: string }[];
   answer: {
     /** Solo para corregir desde la revisión (PF-40). */
@@ -80,6 +85,7 @@ export interface DiagnosticQuestion {
     /** Cómo respondió (PF-106): con opciones o texto, "No sé" o "No aplica". */
     kind: AnswerKind;
     certainty: AnswerCertainty | null;
+    fact: FactValue | null;
     /** Respuesta por voz; puede ser la única respuesta (sin texto). */
     recording: AnswerRecording | null;
     updatedAt: string;

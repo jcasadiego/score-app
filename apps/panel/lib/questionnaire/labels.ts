@@ -9,6 +9,8 @@ export const CODE_PATTERN = /^[a-z][a-z0-9_]*$/;
 export const QUESTION_TEXT_MAX = 500;
 export const HELP_TEXT_MAX = 1000;
 export const OPTION_TEXT_MAX = 300;
+/** Texto de la subpregunta del hecho (PF-107). */
+export const FACT_PROMPT_MAX = 500;
 export const FREE_TEXT_MAX_LENGTH = 5000;
 /** Largo que se propone al crear una pregunta de texto libre. */
 export const DEFAULT_FREE_TEXT_LENGTH = 1000;

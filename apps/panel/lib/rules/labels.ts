@@ -108,3 +108,42 @@ export function isAxis(value: unknown): value is ScoringAxis {
 export function isEvidence(value: unknown): value is EvidenceLevel {
   return EVIDENCE_LEVELS.includes(value as EvidenceLevel);
 }
+
+/**
+ * Hechos que leen las reglas KO/COH (PF-107). Espejo del enum `FactCode`; entre
+ * paréntesis, el campo de la metodología del cliente.
+ */
+export const FACT_CODES = [
+  "ACTIVE_INCOME_REPERTOIRE",
+  "ASSET_EARNS_CURRENT_ROYALTIES",
+  "CRITICAL_PERMITS_PENDING_NEAR_DATE",
+  "ROYALTY_OR_RIGHTS_MODEL",
+  "SOLO_BY_DESIGN",
+  "SEPARATES_TOURISM_IMPACT_FROM_REVENUE",
+  "SEPARATES_LAYER_ONE_FROM_EXTERNAL_IMPACT",
+  "CLEAR_COMPOSITION_RECORDING_SPLIT",
+  "OWN_AUDIENCE_COMMUNITY",
+  "HYBRID_COMPANY_WITH_AUDIENCE",
+] as const;
+export type FactCode = (typeof FACT_CODES)[number];
+
+export const FACT_LABELS: Record<FactCode, string> = {
+  ACTIVE_INCOME_REPERTOIRE: "Repertorio con ingresos activos (repertorio_ingresos_activos)",
+  ASSET_EARNS_CURRENT_ROYALTIES: "El activo genera regalías hoy (activo_genera_regalias_actuales)",
+  CRITICAL_PERMITS_PENDING_NEAR_DATE:
+    "Permisos críticos pendientes cerca de la fecha (permisos_criticos_pendientes_cerca_fecha)",
+  ROYALTY_OR_RIGHTS_MODEL: "Modelo con regalías o derechos (modelo_con_regalias_o_derechos)",
+  SOLO_BY_DESIGN: "Trabaja en solitario por diseño (trabaja_en_solitario_por_diseno)",
+  SEPARATES_TOURISM_IMPACT_FROM_REVENUE:
+    "Separa el impacto turístico de los ingresos (separa_impacto_turistico_de_ingresos)",
+  SEPARATES_LAYER_ONE_FROM_EXTERNAL_IMPACT:
+    "Separa la capa 1 del impacto externo (separa_capa1_de_impacto_externo)",
+  CLEAR_COMPOSITION_RECORDING_SPLIT:
+    "Separación clara entre composición y fonograma (separacion_composicion_fonograma_clara)",
+  OWN_AUDIENCE_COMMUNITY: "Tiene comunidad o audiencia propia (tiene_comunidad_audiencia_propia)",
+  HYBRID_COMPANY_WITH_AUDIENCE: "Empresa híbrida con audiencia (empresa_hibrida_con_audiencia)",
+};
+
+export function isFactCode(value: unknown): value is FactCode {
+  return FACT_CODES.includes(value as FactCode);
+}

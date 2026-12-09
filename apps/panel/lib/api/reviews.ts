@@ -6,6 +6,7 @@ import type { CalculationStatus } from "@/lib/diagnostics/calculation-labels";
 import type { FlagAnalysisStatus } from "@/lib/diagnostics/flag-labels";
 import type { ReviewStatus } from "@/lib/reviews/labels";
 import type { ReportStatus } from "@/lib/reports/labels";
+import type { AnswerCertainty, AnswerKind, FactValue } from "@/lib/api/diagnostics";
 
 type Person = { id: string; name: string };
 
@@ -98,11 +99,21 @@ export interface AnswerCorrection {
   /** Texto del cliente o del revisor: se muestra siempre como texto plano. */
   textValue: string | null;
   options: OptionView[];
+  /** Estado, certeza (PF-106) y hecho (PF-107) corregidos. */
+  kind: AnswerKind;
+  certainty: AnswerCertainty | null;
+  fact: FactValue | null;
   reason: string;
   correctedBy: Person;
   createdAt: string;
   question: { id: string; code: string; text: string; type: QuestionType };
-  original: { textValue: string | null; options: OptionView[] };
+  original: {
+    textValue: string | null;
+    options: OptionView[];
+    kind: AnswerKind;
+    certainty: AnswerCertainty | null;
+    fact: FactValue | null;
+  };
 }
 
 export interface ReviewNote {
@@ -165,7 +176,14 @@ export function createCorrection(
   token: string,
   id: string,
   version: number,
-  body: { answerId: string; text?: string; optionIds?: string[]; reason: string },
+  body: {
+    answerId: string;
+    text?: string;
+    optionIds?: string[];
+    certainty?: AnswerCertainty;
+    fact?: FactValue;
+    reason: string;
+  },
 ): Promise<AnswerCorrection> {
   return callApi(token, `${base(id)}/corrections`, MESSAGES, {
     method: "POST",

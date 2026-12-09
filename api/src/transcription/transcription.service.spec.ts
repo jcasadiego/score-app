@@ -111,6 +111,22 @@ describe('TranscriptionService', () => {
       expect(await service.processDue()).toBe(0);
       expect(tx.$queryRaw).not.toHaveBeenCalled();
     });
+
+    it('sin modelo usa el de cada proveedor, y TRANSCRIPTION_MODEL lo cambia', () => {
+      env.TRANSCRIPTION_PROVIDER = 'gemini';
+      env.GEMINI_API_KEY = 'llave-de-prueba';
+      expect(build().status()).toEqual({
+        provider: 'gemini',
+        model: 'gemini-3.5-flash-lite',
+        simulated: false,
+      });
+      env.TRANSCRIPTION_MODEL = 'gemini-3.6-flash';
+      expect(build().status().model).toBe('gemini-3.6-flash');
+      env.TRANSCRIPTION_PROVIDER = 'openai';
+      env.OPENAI_API_KEY = 'sk-test';
+      delete env.TRANSCRIPTION_MODEL;
+      expect(build().status().model).toBe('gpt-4o-mini-transcribe');
+    });
   });
 
   it('al pedirla, deja la transcripción pendiente y sin el texto anterior', async () => {

@@ -4,15 +4,23 @@ import type { TranscriptionErrorCode } from '../../generated/prisma/enums';
  * `disabled`: no transcribe; las pendientes esperan a que se active un
  * proveedor (como el motor de cálculo). `simulated`: texto fijo, sin llamadas
  * externas. `openai`: `gpt-4o-mini-transcribe` (decidido por José el
- * 2026-11-24; solo con DPA y retención cero).
+ * 2026-11-24; solo con DPA y retención cero). `gemini`: el mismo modelo que
+ * el resto de la IA (PF-118, decidido por José el 2026-12-09).
  */
 export const TRANSCRIPTION_PROVIDERS = [
   'disabled',
   'simulated',
   'openai',
+  'gemini',
 ] as const;
 export type TranscriptionProviderName =
   (typeof TRANSCRIPTION_PROVIDERS)[number];
+
+/** Modelo de cada proveedor real si `TRANSCRIPTION_MODEL` no nombra otro. */
+export const DEFAULT_TRANSCRIPTION_MODELS = {
+  openai: 'gpt-4o-mini-transcribe',
+  gemini: 'gemini-3.5-flash-lite',
+} as const;
 
 /** Idioma fijo (PF-88): mejora la precisión y evita adivinarlo por el audio. */
 export const TRANSCRIPTION_LANGUAGE = 'es';

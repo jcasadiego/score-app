@@ -3,7 +3,12 @@
 import type { RefObject } from "react";
 import type { Question, SavedRecording } from "@/lib/api/types";
 import { Card } from "@/components/ui";
-import { CERTAINTY_LABELS, type Draft, needsCertainty } from "./answer-draft";
+import {
+  CERTAINTY_LABELS,
+  type Draft,
+  FACT_LABELS,
+  needsCertainty,
+} from "./answer-draft";
 import { SaveStatusLine } from "./save-status";
 import type { SaveStatus } from "./use-autosave";
 import { VoiceRecorder } from "./voice-recorder";
@@ -102,6 +107,7 @@ export function QuestionStep({
                 optionIds: [],
                 kind: "ANSWERED",
                 certainty: null,
+                fact: null,
               },
               true,
             )
@@ -138,14 +144,19 @@ export function QuestionStep({
         optionIds,
         kind: "ANSWERED",
         certainty: optionIds.length > 0 ? draft.certainty : null,
+        fact: optionIds.length > 0 ? draft.fact : null,
       },
       false,
     );
   };
   const setState = (kind: Draft["kind"]) =>
-    onChange({ text: "", optionIds: [], kind, certainty: null }, false);
+    onChange(
+      { text: "", optionIds: [], kind, certainty: null, fact: null },
+      false,
+    );
   const setCertainty = (certainty: Draft["certainty"]) =>
     onChange({ ...draft, certainty }, false);
+  const setFact = (fact: Draft["fact"]) => onChange({ ...draft, fact }, false);
 
   const chose = draft.kind === "ANSWERED" && draft.optionIds.length > 0;
   const unknown =
@@ -247,6 +258,32 @@ export function QuestionStep({
                     className="size-5 shrink-0 accent-brand"
                   />
                   <span>{CERTAINTY_LABELS[certainty]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      )}
+      {question.factPrompt && chose && (
+        <div className="mt-5 border-t border-line pt-4">
+          <fieldset aria-describedby={`${base}-fact-hint`}>
+            <legend className="text-base font-medium">
+              {question.factPrompt}
+            </legend>
+            <p id={`${base}-fact-hint`} className="mt-1 text-sm text-ink-muted">
+              Opcional.
+            </p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              {(["YES", "NO", "UNKNOWN"] as const).map((fact) => (
+                <label key={fact} className={`${OPTION_CLASS} sm:flex-1`}>
+                  <input
+                    type="radio"
+                    name={`${base}-fact`}
+                    checked={draft.fact === fact}
+                    onChange={() => setFact(fact)}
+                    className="size-5 shrink-0 accent-brand"
+                  />
+                  <span>{FACT_LABELS[fact]}</span>
                 </label>
               ))}
             </div>

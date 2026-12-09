@@ -18,6 +18,7 @@ import {
 } from 'class-validator';
 import {
   EvidenceLevel,
+  FactCode,
   QuestionType,
   ScoringAxis,
   ScoringDimension,
@@ -28,6 +29,7 @@ import {
   CODE_MAX,
   CODE_PATTERN,
   FREE_TEXT_MAX_LENGTH,
+  FACT_PROMPT_MAX,
   HELP_TEXT_MAX,
   MAX_OPTIONS,
   OPTION_TEXT_MAX,
@@ -167,6 +169,23 @@ export class QuestionDto {
   @IsOptional()
   @IsBoolean()
   allowsNotApplicable?: boolean;
+
+  /**
+   * Hecho que la pregunta recoge aparte del puntaje (PF-107), del catálogo de
+   * la metodología. Solo con dimensión y siempre con `factPrompt`.
+   */
+  @ApiPropertyOptional({ enum: FactCode, enumName: 'FactCode', nullable: true })
+  @IsOptional()
+  @IsEnum(FactCode)
+  factCode?: FactCode | null;
+
+  /** Texto de la subpregunta Sí / No / No sé del hecho (PF-107). */
+  @ApiPropertyOptional({ maxLength: FACT_PROMPT_MAX, nullable: true })
+  @IsOptional()
+  @NormalizeText()
+  @IsString()
+  @MaxLength(FACT_PROMPT_MAX)
+  factPrompt?: string | null;
 
   /** Ejes a los que suma (Madurez, Potencial o los dos). Solo con dimensión. */
   @ApiPropertyOptional({

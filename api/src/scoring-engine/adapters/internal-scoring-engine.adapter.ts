@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   AnswerKind,
   type DiagnosticFamily,
+  FactValue,
   type EvidenceLevel,
   type ScoringAxis,
   type ScoringDimension,
@@ -29,7 +30,7 @@ import {
   METHODOLOGY_VERSION,
   UNKNOWN_FACT_EVIDENCE,
 } from '../internal/methodology';
-import { RULE_CATALOG } from '../internal/rule-catalog';
+import { FACT_FIELDS, RULE_CATALOG } from '../internal/rule-catalog';
 import {
   ScoringInputError,
   type ScoringEnginePort,
@@ -109,6 +110,25 @@ function fromSelections(
     );
   }
   return { points, evidence: EVIDENCE_LEVELS[Math.min(...levels)] };
+}
+
+/**
+ * Hechos para las condiciones `fact` de las reglas (PF-107): por código de la
+ * pregunta y campo de la metodología. Solo un Sí o un No llegan; "No sé" u
+ * omitido quedan fuera y nunca cumplen una condición. Una pregunta respondida
+ * con "No sé" o "No aplica" no tiene hecho (la base lo impide).
+ */
+export function factsOf(
+  measurements: ScoringMeasurement[],
+): Record<string, Record<string, boolean>> {
+  const facts: Record<string, Record<string, boolean>> = {};
+  for (const { questionCode, fact } of measurements) {
+    if (fact?.value !== FactValue.YES && fact?.value !== FactValue.NO) continue;
+    facts[questionCode] = {
+      [FACT_FIELDS[fact.code]]: fact.value === FactValue.YES,
+    };
+  }
+  return facts;
 }
 
 function weightsFor(
@@ -220,7 +240,12 @@ export class InternalScoringEngineAdapter implements ScoringEnginePort {
 
     const measurements = input.measurements.map(toEngineMeasurement);
     const result = evaluate(
-      { profile, weights: weightsFor(active.weights, profile), measurements },
+      {
+        profile,
+        weights: weightsFor(active.weights, profile),
+        measurements,
+        facts: factsOf(input.measurements),
+      },
       RULE_CATALOG[profile],
     );
     return {

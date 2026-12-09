@@ -20,11 +20,13 @@ import {
   isAxis,
   isDimension,
   isEvidence,
+  isFactCode,
   POINTS_MAX,
   POINTS_MIN,
   type ScoringAxis,
 } from "@/lib/rules/labels";
 import {
+  FACT_PROMPT_MAX,
   FREE_TEXT_MAX_LENGTH,
   isQuestionType,
   MAX_OPTIONS,
@@ -126,6 +128,13 @@ function toQuestionInput(raw: unknown): QuestionInput | null {
     asksCertainty: !!dimension && q.asksCertainty === true,
     allowsUnknown: !!dimension && q.allowsUnknown === true,
     allowsNotApplicable: !!dimension && q.allowsNotApplicable === true,
+    // El hecho (PF-107), también solo en una puntuable y con su texto: si
+    // falta uno de los dos, la API responde con el error del campo.
+    factCode: dimension && isFactCode(q.factCode) ? q.factCode : null,
+    factPrompt:
+      dimension && isFactCode(q.factCode) && typeof q.factPrompt === "string"
+        ? q.factPrompt.trim().slice(0, FACT_PROMPT_MAX) || null
+        : null,
     options: isFreeText ? [] : options,
   };
 }

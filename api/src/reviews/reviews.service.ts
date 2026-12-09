@@ -74,6 +74,7 @@ const CORRECTION_SELECT = {
   textValue: true,
   kind: true,
   certainty: true,
+  fact: true,
   selections: OPTION_SELECT,
   reason: true,
   correctedBy: USER_SELECT,
@@ -83,6 +84,7 @@ const CORRECTION_SELECT = {
       textValue: true,
       kind: true,
       certainty: true,
+      fact: true,
       selections: OPTION_SELECT,
       question: { select: { id: true, code: true, text: true, type: true } },
     },
@@ -152,6 +154,7 @@ function correctionView({ answer, selections, ...correction }: CorrectionRow) {
       textValue: answer.textValue,
       kind: answer.kind,
       certainty: answer.certainty,
+      fact: answer.fact,
       options: answer.selections.map(({ option }) => option),
     },
   };
@@ -440,6 +443,7 @@ export class ReviewsService {
               asksCertainty: true,
               allowsUnknown: true,
               allowsNotApplicable: true,
+              factCode: true,
               options: { select: { id: true } },
             },
           },
@@ -453,6 +457,7 @@ export class ReviewsService {
         optionIds: dto.optionIds,
         kind: dto.kind,
         certainty: dto.certainty,
+        fact: dto.fact,
       });
       if ('errors' in result) throw answerValidationError(result);
 
@@ -466,6 +471,7 @@ export class ReviewsService {
           textValue: result.answer.textValue,
           kind: result.answer.kind,
           certainty: result.answer.certainty,
+          fact: result.answer.fact,
           reason: dto.reason,
           correctedById: actor.id,
           selections: {

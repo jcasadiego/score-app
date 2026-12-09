@@ -1,4 +1,4 @@
-import type { ScoringProfile } from '../../../generated/prisma/enums';
+import type { FactCode, ScoringProfile } from '../../../generated/prisma/enums';
 import type { RuleDefinition } from './methodology';
 
 /**
@@ -10,9 +10,25 @@ import type { RuleDefinition } from './methodology';
  * `fin_f01_01`); mapearlas a los códigos del cuestionario oficial es PF-26.
  * Ninguna aplica un tope: todas son alertas para el revisor.
  *
- * Las condiciones `fact` leen un dato factual de la respuesta que el
- * cuestionario todavía no recoge: hasta PF-26 nunca se cumplen.
+ * Las condiciones `fact` leen el hecho que recoge la pregunta (PF-107), por
+ * el código de la pregunta y el nombre del campo en la metodología del
+ * cliente (`FACT_FIELDS`). Solo un Sí o un No pueden cumplirlas.
  */
+/** Campo de la metodología del cliente que corresponde a cada hecho (PF-107). */
+export const FACT_FIELDS: Record<FactCode, string> = {
+  ACTIVE_INCOME_REPERTOIRE: 'repertorio_ingresos_activos',
+  ASSET_EARNS_CURRENT_ROYALTIES: 'activo_genera_regalias_actuales',
+  CRITICAL_PERMITS_PENDING_NEAR_DATE:
+    'permisos_criticos_pendientes_cerca_fecha',
+  ROYALTY_OR_RIGHTS_MODEL: 'modelo_con_regalias_o_derechos',
+  SOLO_BY_DESIGN: 'trabaja_en_solitario_por_diseno',
+  SEPARATES_TOURISM_IMPACT_FROM_REVENUE: 'separa_impacto_turistico_de_ingresos',
+  SEPARATES_LAYER_ONE_FROM_EXTERNAL_IMPACT: 'separa_capa1_de_impacto_externo',
+  CLEAR_COMPOSITION_RECORDING_SPLIT: 'separacion_composicion_fonograma_clara',
+  OWN_AUDIENCE_COMMUNITY: 'tiene_comunidad_audiencia_propia',
+  HYBRID_COMPANY_WITH_AUDIENCE: 'empresa_hibrida_con_audiencia',
+};
+
 export const RULE_CATALOG: Record<ScoringProfile, RuleDefinition[]> = {
   PROJECT: [
     {

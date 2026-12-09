@@ -1,6 +1,7 @@
 import {
   AnswerCertainty,
   AnswerKind,
+  FactValue,
   QuestionType,
 } from '../../generated/prisma/enums';
 import { validateAnswer } from './answer-rules';
@@ -9,6 +10,7 @@ const noStates = {
   asksCertainty: false,
   allowsUnknown: false,
   allowsNotApplicable: false,
+  factCode: null,
 };
 const options = [{ id: 'o1' }, { id: 'o2' }, { id: 'o3' }];
 const single = {
@@ -36,7 +38,7 @@ const withStates = {
   allowsUnknown: true,
   allowsNotApplicable: true,
 };
-const plain = { kind: AnswerKind.ANSWERED, certainty: null };
+const plain = { kind: AnswerKind.ANSWERED, certainty: null, fact: null };
 
 describe('validateAnswer', () => {
   it('guarda el texto libre recortado', () => {
@@ -96,6 +98,7 @@ describe('validateAnswer', () => {
           optionIds: ['o1'],
           kind: AnswerKind.ANSWERED,
           certainty: AnswerCertainty.APPROXIMATE,
+          fact: null,
         },
       });
     });
@@ -143,7 +146,13 @@ describe('validateAnswer', () => {
       AnswerKind.NOT_APPLICABLE,
     ])('%s se guarda sin opciones, texto ni certeza', (kind) => {
       expect(validateAnswer(withStates, { kind })).toEqual({
-        answer: { textValue: null, optionIds: [], kind, certainty: null },
+        answer: {
+          textValue: null,
+          optionIds: [],
+          kind,
+          certainty: null,
+          fact: null,
+        },
       });
     });
 
@@ -163,6 +172,55 @@ describe('validateAnswer', () => {
         status: 422,
         errors: [{ code: 'CERTAINTY_NOT_ALLOWED' }],
       });
+    });
+  });
+
+  describe('hecho de la pregunta (PF-107)', () => {
+    const withFact = { ...withStates, factCode: 'ACTIVE_INCOME_REPERTOIRE' };
+
+    it.each([FactValue.YES, FactValue.NO, FactValue.UNKNOWN])(
+      'guarda %s junto a la opción elegida',
+      (fact) => {
+        expect(
+          validateAnswer(withFact, {
+            optionIds: ['o1'],
+            certainty: AnswerCertainty.SURE,
+            fact,
+          }),
+        ).toEqual({
+          answer: {
+            textValue: null,
+            optionIds: ['o1'],
+            kind: AnswerKind.ANSWERED,
+            certainty: AnswerCertainty.SURE,
+            fact,
+          },
+        });
+      },
+    );
+
+    it('omitido queda sin valor', () => {
+      expect(
+        validateAnswer(withFact, {
+          optionIds: ['o1'],
+          certainty: AnswerCertainty.SURE,
+        }),
+      ).toMatchObject({ answer: { fact: null } });
+    });
+
+    it('rechaza el hecho en una pregunta que no lo recoge (422)', () => {
+      expect(
+        validateAnswer(single, { optionIds: ['o1'], fact: FactValue.YES }),
+      ).toMatchObject({ status: 422, errors: [{ code: 'FACT_NOT_ALLOWED' }] });
+    });
+
+    it('rechaza el hecho sin opción elegida (422)', () => {
+      expect(
+        validateAnswer(withFact, {
+          kind: AnswerKind.UNKNOWN_FACT,
+          fact: FactValue.YES,
+        }),
+      ).toMatchObject({ status: 422, errors: [{ code: 'FACT_NOT_ALLOWED' }] });
     });
   });
 });

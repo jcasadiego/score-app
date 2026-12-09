@@ -64,6 +64,8 @@ export const QUESTION_SELECT = {
   asksCertainty: true,
   allowsUnknown: true,
   allowsNotApplicable: true,
+  // Solo el texto de la subpregunta del hecho (PF-107): el código es metodología.
+  factPrompt: true,
   position: true,
   options: {
     select: { id: true, text: true, value: true, position: true },
@@ -75,6 +77,7 @@ export const QUESTION_SELECT = {
 const QUESTION_EDITOR_SELECT = {
   ...QUESTION_SELECT,
   dimension: true,
+  factCode: true,
   axes: { select: { axis: true }, orderBy: { axis: 'asc' } },
   options: {
     select: {
@@ -158,6 +161,8 @@ interface QuestionWrite {
   asksCertainty: boolean;
   allowsUnknown: boolean;
   allowsNotApplicable: boolean;
+  factCode: QuestionDto['factCode'];
+  factPrompt: string | null;
   options: {
     text: string;
     value: string;
@@ -180,6 +185,8 @@ function fromDto(dto: QuestionDto): QuestionWrite {
     asksCertainty: dto.asksCertainty ?? false,
     allowsUnknown: dto.allowsUnknown ?? false,
     allowsNotApplicable: dto.allowsNotApplicable ?? false,
+    factCode: dto.factCode ?? null,
+    factPrompt: dto.factCode ? dto.factPrompt || null : null,
     options: dto.options.map((option) => ({
       text: option.text,
       value: option.value,
@@ -203,6 +210,8 @@ function fromQuestion(question: QuestionnaireQuestion): QuestionWrite {
     asksCertainty: question.asksCertainty,
     allowsUnknown: question.allowsUnknown,
     allowsNotApplicable: question.allowsNotApplicable,
+    factCode: question.factCode,
+    factPrompt: question.factPrompt,
     options: question.options.map(({ text, value, evidence, scores }) => ({
       text,
       value,
@@ -226,6 +235,8 @@ function questionFields(question: QuestionWrite) {
     asksCertainty: question.asksCertainty,
     allowsUnknown: question.allowsUnknown,
     allowsNotApplicable: question.allowsNotApplicable,
+    factCode: question.factCode ?? null,
+    factPrompt: question.factPrompt ?? null,
   };
 }
 

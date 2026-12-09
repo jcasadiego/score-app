@@ -66,6 +66,10 @@ export function CorrectionModal({
   const effectiveOptions = current
     ? current.options.map(({ id }) => id)
     : (answer?.optionIds ?? []);
+  // Certeza y hecho efectivos (PF-106, PF-107): se conservan al corregir las
+  // opciones. Corregirlos tiene su pantalla en PF-111.
+  const effectiveCertainty = current ? current.certainty : (answer?.certainty ?? null);
+  const effectiveFact = current ? current.fact : (answer?.fact ?? null);
   const initialValues: CorrectionValues = {
     reason: "",
     ...(question.type === "FREE_TEXT" && {
@@ -87,6 +91,8 @@ export function CorrectionModal({
                   ? [values.single]
                   : []
                 : (values.optionIds ?? []),
+            ...(effectiveCertainty && { certainty: effectiveCertainty }),
+            ...(effectiveFact && { fact: effectiveFact }),
           };
     startSaving(async () => {
       onDone(

@@ -42,6 +42,7 @@ async function withSession<T>(
 
 const KINDS = new Set(["UNKNOWN_FACT", "CONFIRMED_ABSENCE", "NOT_APPLICABLE"]);
 const CERTAINTIES = new Set(["SURE", "APPROXIMATE"]);
+const FACTS = new Set(["YES", "NO", "UNKNOWN"]);
 
 export async function saveAnswer(
   questionId: string,
@@ -60,6 +61,10 @@ export async function saveAnswer(
     if (answer.certainty !== undefined) {
       if (!CERTAINTIES.has(answer.certainty)) return INVALID_ID;
       body.certainty = answer.certainty;
+    }
+    if (answer.fact !== undefined) {
+      if (!FACTS.has(answer.fact)) return INVALID_ID;
+      body.fact = answer.fact;
     }
   }
   const result = await withSession<unknown>(

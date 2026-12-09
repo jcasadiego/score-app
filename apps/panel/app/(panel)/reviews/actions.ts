@@ -5,6 +5,7 @@ import { verifySession } from "@/lib/auth/dal";
 import { getToken, renewSessionIfNeeded } from "@/lib/auth/session";
 import { redirectIfSessionExpired } from "@/lib/auth/expire-session";
 import { ApiError } from "@/lib/api/errors";
+import type { AnswerCertainty, FactValue } from "@/lib/api/diagnostics";
 import {
   approveReview,
   createCorrection,
@@ -19,6 +20,9 @@ import {
   REVIEW_NOTE_DIMENSION_MAX,
   REVIEW_REASON_MAX,
 } from "@/lib/reviews/labels";
+
+const CERTAINTIES: AnswerCertainty[] = ["SURE", "APPROXIMATE"];
+const FACT_VALUES: FactValue[] = ["YES", "NO", "UNKNOWN"];
 
 export interface ReviewActionResult {
   ok: boolean;
@@ -114,13 +118,28 @@ export async function correctAnswerAction(
   reviewId: string,
   version: number,
   diagnosticId: string,
-  input: { answerId: string; text?: string; optionIds?: string[]; reason: string },
+  input: {
+    answerId: string;
+    text?: string;
+    optionIds?: string[];
+    certainty?: AnswerCertainty;
+    fact?: FactValue;
+    reason: string;
+  },
 ): Promise<ReviewActionResult> {
   try {
     const token = await sessionToken();
     const reason = cleanLine(input?.reason);
     const text = typeof input?.text === "string" ? input.text : undefined;
     const optionIds = Array.isArray(input?.optionIds) ? input.optionIds : undefined;
+    // Certeza y hecho efectivos que se conservan al corregir las opciones
+    // (PF-106, PF-107); corregirlos tiene su pantalla en PF-111.
+    const certainty =
+      optionIds && CERTAINTIES.includes(input?.certainty as AnswerCertainty)
+        ? input.certainty
+        : undefined;
+    const fact =
+      optionIds && FACT_VALUES.includes(input?.fact as FactValue) ? input.fact : undefined;
     if (
       !isId(reviewId) ||
       !isVersion(version) ||
@@ -135,7 +154,7 @@ export async function correctAnswerAction(
     }
     await createCorrection(token, reviewId, version, {
       answerId: input.answerId,
-      ...(text !== undefined ? { text } : { optionIds }),
+      ...(text !== undefined ? { text } : { optionIds, certainty, fact }),
       reason,
     });
     refresh(diagnosticId);

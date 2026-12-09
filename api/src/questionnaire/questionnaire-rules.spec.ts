@@ -1,6 +1,7 @@
 import {
   DiagnosticFamily,
   EvidenceLevel,
+  FactCode,
   QuestionType,
   ScoringAxis,
   ScoringDimension,
@@ -191,6 +192,30 @@ describe('puntaje de una pregunta (PF-98)', () => {
         }),
       ),
     ).toEqual(['SCORING_NOT_ALLOWED']);
+  });
+
+  it('el hecho va con su texto y solo en una pregunta puntuable (PF-107)', () => {
+    const fact = {
+      factCode: FactCode.ACTIVE_INCOME_REPERTOIRE,
+      factPrompt: '¿El repertorio genera ingresos hoy?',
+    };
+    expect(questionIssues(scored(fact))).toEqual([]);
+    expect(
+      codes(questionIssues(scored({ ...fact, factPrompt: '  ' }))),
+    ).toEqual(['FACT_INCOMPLETE']);
+    expect(
+      codes(questionIssues(scored({ factPrompt: fact.factPrompt }))),
+    ).toEqual(['FACT_INCOMPLETE']);
+    expect(
+      codes(
+        questionIssues(
+          scored(
+            { ...fact, dimension: null, axes: [] },
+            { scores: [], evidence: null },
+          ),
+        ),
+      ),
+    ).toEqual(['SCORING_WITHOUT_DIMENSION']);
   });
 
   it('los puntos son de los ejes de la pregunta, sin repetir', () => {

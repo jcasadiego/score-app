@@ -1,5 +1,5 @@
 import { Prisma } from '../../generated/prisma/client';
-import { QuestionType } from '../../generated/prisma/enums';
+import { type FactValue, QuestionType } from '../../generated/prisma/enums';
 import type {
   ScoringAnswer,
   ScoringInput,
@@ -10,7 +10,7 @@ import type {
 /**
  * Arma lo que recibe el motor a partir de las respuestas efectivas: la última
  * corrección del revisor (PF-39) o, si no hay, la original, con su estado y
- * certeza (PF-106). Cada pregunta va
+ * certeza (PF-106), y el hecho que recoge (PF-107). Cada pregunta va
  * por su `code` y cada opción por su `value`, que se mantienen entre versiones.
  */
 const OPTION_VALUES = {
@@ -23,6 +23,7 @@ const SCORED_QUESTIONS = {
   select: {
     code: true,
     dimension: true,
+    factCode: true,
     position: true,
     axes: { select: { axis: true }, orderBy: { axis: 'asc' } },
     options: {
@@ -55,6 +56,7 @@ export async function buildScoringInput(
           textValue: true,
           kind: true,
           certainty: true,
+          fact: true,
           question: { select: { code: true, type: true, position: true } },
           selections: OPTION_VALUES,
           corrections: {
@@ -62,6 +64,7 @@ export async function buildScoringInput(
               textValue: true,
               kind: true,
               certainty: true,
+              fact: true,
               selections: OPTION_VALUES,
             },
             orderBy: { sequence: 'desc' },
@@ -73,10 +76,12 @@ export async function buildScoringInput(
   });
 
   const answers: Record<string, ScoringAnswer> = {};
-  /** Estado y certeza efectivos por pregunta (PF-106). */
+  /** Estado, certeza (PF-106) y hecho (PF-107) efectivos por pregunta. */
   const states = new Map<
     string,
-    Pick<ScoringMeasurement, 'kind' | 'certainty'>
+    Pick<ScoringMeasurement, 'kind' | 'certainty'> & {
+      fact: FactValue | null;
+    }
   >();
   const ordered = [...diagnostic.answers].sort(
     (a, b) => a.question.position - b.question.position,
@@ -87,6 +92,7 @@ export async function buildScoringInput(
     states.set(code, {
       kind: effective.kind,
       certainty: effective.certainty,
+      fact: effective.fact,
     });
     if (type === QuestionType.FREE_TEXT) {
       answers[code] = effective.textValue ?? '';
@@ -120,6 +126,12 @@ export async function buildScoringInput(
         axes: question.axes.map(({ axis }) => axis),
         kind: states.get(question.code)?.kind ?? null,
         certainty: states.get(question.code)?.certainty ?? null,
+        fact: question.factCode
+          ? {
+              code: question.factCode,
+              value: states.get(question.code)?.fact ?? null,
+            }
+          : null,
         selections,
       };
     });

@@ -1,6 +1,7 @@
 import {
   DiagnosticFamily,
   EvidenceLevel,
+  FactCode,
   QuestionType,
   ScoringAxis,
   ScoringDimension,
@@ -30,6 +31,8 @@ export interface QuestionShape {
   asksCertainty?: boolean;
   allowsUnknown?: boolean;
   allowsNotApplicable?: boolean;
+  factCode?: FactCode | null;
+  factPrompt?: string | null;
   options: OptionShape[];
 }
 
@@ -117,10 +120,20 @@ function scoringShapeIssues(
     (option) => option.evidence != null || (option.scores?.length ?? 0) > 0,
   );
   // PF-106: certeza, "No sé" y "No aplica" son parte del puntaje.
+  // PF-107: el hecho también, porque solo se pregunta tras elegir una opción.
   const hasAnswerStates =
     question.asksCertainty === true ||
     question.allowsUnknown === true ||
-    question.allowsNotApplicable === true;
+    question.allowsNotApplicable === true ||
+    question.factCode != null;
+  const hasFactPrompt = (question.factPrompt ?? '').trim() !== '';
+  if ((question.factCode != null) !== hasFactPrompt) {
+    issues.push({
+      field: at(question.factCode == null ? 'factCode' : 'factPrompt'),
+      code: 'FACT_INCOMPLETE',
+      message: `El hecho de ${question.code} necesita su código y el texto de su subpregunta.`,
+    });
+  }
 
   if (question.type === QuestionType.FREE_TEXT) {
     if (question.dimension != null || axes.length > 0 || hasAnswerStates) {
@@ -138,7 +151,7 @@ function scoringShapeIssues(
       issues.push({
         field: at('dimension'),
         code: 'SCORING_WITHOUT_DIMENSION',
-        message: `La pregunta ${question.code} es informativa: no lleva ejes, puntos, evidencia, certeza, "No sé" ni "No aplica".`,
+        message: `La pregunta ${question.code} es informativa: no lleva ejes, puntos, evidencia, certeza, "No sé", "No aplica" ni hecho.`,
       });
     }
     return issues;

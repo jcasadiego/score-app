@@ -9,7 +9,7 @@ import {
 } from "@ant-design/icons";
 import type { QuestionnaireQuestion } from "@/lib/api/questionnaire";
 import { QUESTION_TYPE_LABELS } from "@/lib/questionnaire/labels";
-import { AXIS_LABELS, DIMENSION_LABELS } from "@/lib/rules/labels";
+import { AXIS_LABELS, DIMENSION_LABELS, FACT_LABELS } from "@/lib/rules/labels";
 import { INFO_TAG_COLORS } from "@/lib/theme";
 
 interface QuestionCardProps {
@@ -64,6 +64,11 @@ export function QuestionCard({
             {question.allowsUnknown && <Tag color={INFO_TAG_COLORS.neutral}>Admite &quot;No sé&quot;</Tag>}
             {question.allowsNotApplicable && (
               <Tag color={INFO_TAG_COLORS.neutral}>Admite &quot;No aplica&quot;</Tag>
+            )}
+            {question.factCode && (
+              <Tooltip title={question.factPrompt}>
+                <Tag color={INFO_TAG_COLORS.neutral}>Hecho: {FACT_LABELS[question.factCode]}</Tag>
+              </Tooltip>
             )}
             <Typography.Text type="secondary" code>
               {question.code}

@@ -45,6 +45,8 @@ const engine = {
   enabled: true,
   mode: 'ok' as 'ok' | 'fail',
   confidence: 0.9,
+  /** Alertas KO/COH que devuelve el motor (PF-111). */
+  alerts: [] as unknown[],
   ruleSetVersionNumber: 0,
   gate: null as Promise<void> | null,
   received: [] as ScoringInput[],
@@ -55,7 +57,12 @@ const engine = {
       throw new Error('detalle interno del motor con la respuesta Un disco');
     }
     return {
-      result: { simulated: true, potential: 42, confidence: this.confidence },
+      result: {
+        simulated: true,
+        potential: 42,
+        confidence: this.confidence,
+        alerts: this.alerts,
+      },
       ruleSetVersionNumber: this.ruleSetVersionNumber,
       simulated: true,
     };
@@ -256,6 +263,7 @@ describe('Flags (e2e, base propia)', () => {
     engine.mode = 'ok';
     engine.gate = null;
     engine.confidence = 0.9;
+    engine.alerts = [];
     aiAnswer = null;
     aiError = null;
   });
@@ -323,6 +331,39 @@ describe('Flags (e2e, base propia)', () => {
         message: expect.stringContaining('Baja confianza'),
       }),
     ]);
+  });
+
+  it('las alertas KO/COH del motor salen como flags con sus preguntas y quedan abiertas', async () => {
+    engine.alerts = [
+      {
+        code: 'KO-01',
+        type: 'KO',
+        description: 'No acredita titularidad.',
+        questions: ['stage', 'no_existe'],
+      },
+      {
+        code: 'COH-01',
+        type: 'COHERENCE',
+        description: 'Caja sin registro.',
+        questions: [],
+      },
+    ];
+    const { id } = await flagged();
+    const { body } = await flagsOf(id).set(as(reviewer.token)).expect(200);
+    expect(body.openCount).toBe(2);
+    const byMessage = Object.fromEntries(
+      body.flags.map((f: { message: string }) => [f.message, f]),
+    );
+    expect(byMessage['KO-01 · No acredita titularidad.']).toMatchObject({
+      source: 'ENGINE',
+      severity: 'HIGH',
+      status: 'OPEN',
+      questions: [expect.objectContaining({ code: 'stage' })],
+    });
+    expect(byMessage['COH-01 · Caja sin registro.']).toMatchObject({
+      severity: 'MEDIUM',
+      questions: [],
+    });
   });
 
   it('con confianza alta y sin contradicciones: análisis exitoso y cero flags', async () => {

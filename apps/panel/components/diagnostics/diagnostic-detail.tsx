@@ -15,11 +15,17 @@ import {
   type TableColumnsType,
 } from "antd";
 import type {
+  AnswerCertainty,
+  AnswerKind,
   DiagnosticDetail as Diagnostic,
   DiagnosticQuestion,
+  FactValue,
 } from "@/lib/api/diagnostics";
 import {
   ACCESS_LINK_ORIGIN_LABELS,
+  ANSWER_STATE_LABELS,
+  CERTAINTY_LABELS,
+  FACT_VALUE_LABELS,
   PLATFORM_LABELS,
 } from "@/lib/diagnostics/labels";
 import { FAMILY_LABELS } from "@/lib/leads/labels";
@@ -140,56 +146,80 @@ export function AnswerValue({
   );
 }
 
-/** Respuestas sin opciones (PF-106). El detalle completo llega con PF-111. */
-const ANSWER_STATE_LABELS = {
-  UNKNOWN_FACT: "No sé: no tiene el dato",
-  CONFIRMED_ABSENCE: "No sé: confirma que no existe",
-  NOT_APPLICABLE: "No aplica",
-} as const;
+/** Una respuesta con su estado, certeza y hecho (PF-106, PF-107, PF-111). */
+export interface AnswerState {
+  text: string | null;
+  options: { id: string; text: string }[];
+  kind: AnswerKind;
+  certainty: AnswerCertainty | null;
+  fact: FactValue | null;
+}
 
-const CERTAINTY_LABELS = { SURE: "Segura", APPROXIMATE: "Aproximada" } as const;
-
-const FACT_VALUE_LABELS = { YES: "Sí", NO: "No", UNKNOWN: "No sé" } as const;
-
-export function AnswerView({ question }: { question: DiagnosticQuestion }) {
-  if (!question.answer) {
-    return <Typography.Text type="secondary">Sin responder</Typography.Text>;
-  }
-  const { kind, certainty, fact } = question.answer;
-  if (kind !== "ANSWERED") {
-    return <Tag style={{ marginInlineEnd: 0 }}>{ANSWER_STATE_LABELS[kind]}</Tag>;
-  }
-  // Solo con voz: la grabación y su transcripción se muestran aparte.
-  if (question.type === "FREE_TEXT" && !question.answer.text) {
+/**
+ * El valor de una respuesta (original o corregida): "No sé" / "No aplica"
+ * como etiqueta; si no, el valor con su certeza y el hecho, si la pregunta lo
+ * recoge. `emptyText` es lo que se muestra con texto libre vacío.
+ */
+export function AnswerStateView({
+  question,
+  answer,
+  emptyText = "Sin texto",
+}: {
+  question: Pick<DiagnosticQuestion, "type" | "factPrompt">;
+  answer: AnswerState;
+  emptyText?: string;
+}) {
+  if (answer.kind !== "ANSWERED") {
     return (
-      <Typography.Text type="secondary">
-        {question.answer.recording ? "Sin texto: respondió por voz" : "Sin texto"}
-      </Typography.Text>
+      <Tag color="gold" style={{ marginInlineEnd: 0, alignSelf: "flex-start" }}>
+        {ANSWER_STATE_LABELS[answer.kind]}
+      </Tag>
     );
   }
-  const chosen = new Set(question.answer.optionIds);
-  const value = (
-    <AnswerValue
-      type={question.type}
-      text={question.answer.text}
-      options={question.options.filter((option) => chosen.has(option.id))}
-    />
-  );
-  if (!certainty && !question.factPrompt) return value;
+  const value =
+    question.type === "FREE_TEXT" && !answer.text ? (
+      <Typography.Text type="secondary">{emptyText}</Typography.Text>
+    ) : (
+      <AnswerValue type={question.type} text={answer.text} options={answer.options} />
+    );
+  if (!answer.certainty && !question.factPrompt) return value;
   return (
     <Flex vertical gap={4}>
       {value}
-      {certainty && (
+      {answer.certainty && (
         <Typography.Text type="secondary">
-          Certeza: {CERTAINTY_LABELS[certainty]}
+          Certeza: {CERTAINTY_LABELS[answer.certainty]}
         </Typography.Text>
       )}
       {question.factPrompt && (
-        <Typography.Text type="secondary">
-          {question.factPrompt} {fact ? FACT_VALUE_LABELS[fact] : "Sin responder"}
+        <Typography.Text type="secondary" style={{ overflowWrap: "anywhere" }}>
+          {question.factPrompt}{" "}
+          {answer.fact ? FACT_VALUE_LABELS[answer.fact] : "Sin responder"}
         </Typography.Text>
       )}
     </Flex>
+  );
+}
+
+export function AnswerView({ question }: { question: DiagnosticQuestion }) {
+  const { answer } = question;
+  if (!answer) {
+    return <Typography.Text type="secondary">Sin responder</Typography.Text>;
+  }
+  const chosen = new Set(answer.optionIds);
+  return (
+    <AnswerStateView
+      question={question}
+      answer={{
+        text: answer.text,
+        options: question.options.filter((option) => chosen.has(option.id)),
+        kind: answer.kind,
+        certainty: answer.certainty,
+        fact: answer.fact,
+      }}
+      // Solo con voz: la grabación y su transcripción se muestran aparte.
+      emptyText={answer.recording ? "Sin texto: respondió por voz" : "Sin texto"}
+    />
   );
 }
 

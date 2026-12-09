@@ -5,7 +5,7 @@ import { verifySession } from "@/lib/auth/dal";
 import { getToken, renewSessionIfNeeded } from "@/lib/auth/session";
 import { redirectIfSessionExpired } from "@/lib/auth/expire-session";
 import { ApiError } from "@/lib/api/errors";
-import type { AnswerCertainty, FactValue } from "@/lib/api/diagnostics";
+import type { AnswerCertainty, AnswerKind, FactValue } from "@/lib/api/diagnostics";
 import {
   approveReview,
   createCorrection,
@@ -23,6 +23,12 @@ import {
 
 const CERTAINTIES: AnswerCertainty[] = ["SURE", "APPROXIMATE"];
 const FACT_VALUES: FactValue[] = ["YES", "NO", "UNKNOWN"];
+/** Los estados sin valor (PF-106): "No sé" y "No aplica". */
+const STATES_WITHOUT_VALUE: AnswerKind[] = [
+  "UNKNOWN_FACT",
+  "CONFIRMED_ABSENCE",
+  "NOT_APPLICABLE",
+];
 
 export interface ReviewActionResult {
   ok: boolean;
@@ -120,6 +126,8 @@ export async function correctAnswerAction(
   diagnosticId: string,
   input: {
     answerId: string;
+    /** Sin valor ni certeza ni hecho si es "No sé" o "No aplica". */
+    kind?: AnswerKind;
     text?: string;
     optionIds?: string[];
     certainty?: AnswerCertainty;
@@ -130,10 +138,10 @@ export async function correctAnswerAction(
   try {
     const token = await sessionToken();
     const reason = cleanLine(input?.reason);
+    const withoutValue = STATES_WITHOUT_VALUE.includes(input?.kind as AnswerKind);
     const text = typeof input?.text === "string" ? input.text : undefined;
     const optionIds = Array.isArray(input?.optionIds) ? input.optionIds : undefined;
-    // Certeza y hecho efectivos que se conservan al corregir las opciones
-    // (PF-106, PF-107); corregirlos tiene su pantalla en PF-111.
+    // Certeza y hecho (PF-106, PF-107, PF-111): solo con opciones.
     const certainty =
       optionIds && CERTAINTIES.includes(input?.certainty as AnswerCertainty)
         ? input.certainty
@@ -144,7 +152,9 @@ export async function correctAnswerAction(
       !isId(reviewId) ||
       !isVersion(version) ||
       !isId(input?.answerId) ||
-      (text === undefined) === (optionIds === undefined) ||
+      (withoutValue
+        ? text !== undefined || optionIds !== undefined
+        : (text === undefined) === (optionIds === undefined)) ||
       (optionIds !== undefined && (optionIds.length > 100 || !optionIds.every(isId))) ||
       (text !== undefined && text.length > 20_000) ||
       !reason ||
@@ -154,7 +164,11 @@ export async function correctAnswerAction(
     }
     await createCorrection(token, reviewId, version, {
       answerId: input.answerId,
-      ...(text !== undefined ? { text } : { optionIds, certainty, fact }),
+      ...(withoutValue
+        ? { kind: input.kind }
+        : text !== undefined
+          ? { text }
+          : { optionIds, certainty, fact }),
       reason,
     });
     refresh(diagnosticId);

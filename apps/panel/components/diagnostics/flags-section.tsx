@@ -200,6 +200,12 @@ function FlagItem({
       >
         {displayMessage(flag)}
       </Typography.Paragraph>
+      {flag.source === "ENGINE" && /^[A-Z0-9]+(-[A-Z0-9]+)* · /.test(flag.message) && (
+        <Typography.Text type="secondary">
+          Observación de la metodología: pide aclarar con el cliente antes de
+          aprobar. No limita el puntaje.
+        </Typography.Text>
+      )}
 
       {flag.questions.length > 0 && (
         <Flex vertical gap={2}>

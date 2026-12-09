@@ -26,6 +26,7 @@ import {
 } from '../ai/prompts/flags-contradictions.prompt';
 import { loadVoiceTranscripts } from '../transcription/voice-transcripts';
 import { AuditService } from '../audit/audit.service';
+import { engineAlertFlags } from './engine-alerts';
 import { VALIDATION_FAILED_CODE } from '../common/problem-details';
 import type { ValidatedEnv } from '../config/validate-env';
 import { PrismaService } from '../prisma/prisma.service';
@@ -142,11 +143,58 @@ export class FlagsService implements OnApplicationBootstrap {
         },
       });
     }
+    await this.createEngineAlertFlags(tx, calculationId, output);
     const analysis = await tx.flagAnalysis.create({
       data: { calculationId },
       select: { id: true },
     });
     return { analysisId: analysis.id };
+  }
+
+  /**
+   * Las alertas KO/COH del motor (PF-111), una por flag con sus preguntas.
+   * Una sola consulta por las preguntas de la versión del diagnóstico; un
+   * código que no esté en ella se ignora (no hay a qué enlazarlo).
+   */
+  private async createEngineAlertFlags(
+    tx: Prisma.TransactionClient,
+    calculationId: string,
+    output: Record<string, unknown>,
+  ) {
+    const alerts = engineAlertFlags(output);
+    if (alerts.length === 0) return;
+    const codes = [...new Set(alerts.flatMap((a) => a.questionCodes))];
+    const questions =
+      codes.length === 0
+        ? []
+        : await tx.question.findMany({
+            where: {
+              code: { in: codes },
+              questionnaireVersion: {
+                diagnostics: {
+                  some: { calculations: { some: { id: calculationId } } },
+                },
+              },
+            },
+            select: { id: true, code: true },
+          });
+    const idByCode = new Map(questions.map((q) => [q.code, q.id]));
+    for (const alert of alerts) {
+      const questionIds = alert.questionCodes
+        .map((code) => idByCode.get(code))
+        .filter((id): id is string => id !== undefined);
+      await tx.flag.create({
+        data: {
+          calculationId,
+          source: FlagSource.ENGINE,
+          severity: alert.severity,
+          message: alert.message,
+          questions: {
+            create: questionIds.map((questionId) => ({ questionId })),
+          },
+        },
+      });
+    }
   }
 
   /** En segundo plano: quien lo pide no espera a la IA. */

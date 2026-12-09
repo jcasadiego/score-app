@@ -27,7 +27,7 @@ import {
 } from "@/lib/reviews/labels";
 import { LocalDate } from "@/components/local-date";
 import {
-  AnswerValue,
+  AnswerStateView,
   AnswerView,
   DiagnosticDetail,
 } from "@/components/diagnostics/diagnostic-detail";
@@ -353,10 +353,15 @@ export function ReviewScreen({
                 <LocalDate iso={correction.createdAt} />
               </Typography.Text>
             </Space>
-            <AnswerValue
-              type={question.type}
-              text={correction.textValue}
-              options={correction.options}
+            <AnswerStateView
+              question={question}
+              answer={{
+                text: correction.textValue,
+                options: correction.options,
+                kind: correction.kind,
+                certainty: correction.certainty,
+                fact: correction.fact,
+              }}
             />
           </Flex>
         </Flex>

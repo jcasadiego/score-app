@@ -74,6 +74,10 @@ export interface DiagnosticQuestion {
   required: boolean;
   position: number;
   allowsVoice: boolean;
+  /** Qué ofrece la pregunta (PF-106): certeza, "No sé" y "No aplica". */
+  asksCertainty: boolean;
+  allowsUnknown: boolean;
+  allowsNotApplicable: boolean;
   /** Subpregunta Sí / No / No sé del hecho (PF-107), o `null`. */
   factPrompt: string | null;
   options: { id: string; text: string; value: string }[];

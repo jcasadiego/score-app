@@ -1,4 +1,5 @@
 import type {
+  AnswerCertainty,
   EvidenceLevel,
   ScoringAxis,
   ScoringDimension,
@@ -100,6 +101,20 @@ export const EVIDENCE_SCALE: Record<EvidenceLevel, number> = {
   E4: 0.85,
   E5: 1.0,
 };
+
+/**
+ * Cómo se respondió (PF-106), según `reglas_evidencia` de la configuración del
+ * cliente del 2026-12-09: la certeza pone un tope a la evidencia de la opción
+ * (lo declarado nunca pasa de E3); "No sé" por desconocimiento no puntúa y
+ * aporta E1; "No sé" por ausencia confirmada vale 1,00 con E3.
+ */
+export const CERTAINTY_EVIDENCE_CAP: Record<AnswerCertainty, EvidenceLevel> = {
+  SURE: 'E3',
+  APPROXIMATE: 'E2',
+};
+export const UNKNOWN_FACT_EVIDENCE: EvidenceLevel = 'E1';
+export const CONFIRMED_ABSENCE_POINTS = 1.0;
+export const CONFIRMED_ABSENCE_EVIDENCE: EvidenceLevel = 'E3';
 
 /** Dimensiones críticas por perfil y eje (`critica_madurez` / `critica_potencial`). */
 export const CRITICAL_DIMENSIONS: Record<

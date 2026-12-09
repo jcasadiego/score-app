@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api/types";
 import { ROUTES } from "@/lib/routes";
 import { deleteSession, getSession } from "@/lib/session/cookie";
+import type { AnswerPayload } from "./answer-draft";
 import { PLATFORMS } from "./platforms";
 
 const NO_SESSION: ActionResult<never> = {
@@ -39,15 +40,28 @@ async function withSession<T>(
   });
 }
 
+const KINDS = new Set(["UNKNOWN_FACT", "CONFIRMED_ABSENCE", "NOT_APPLICABLE"]);
+const CERTAINTIES = new Set(["SURE", "APPROXIMATE"]);
+
 export async function saveAnswer(
   questionId: string,
-  answer: { text: string } | { optionIds: string[] },
+  answer: AnswerPayload,
 ): Promise<ActionResult> {
   if (!ID_PATTERN.test(questionId)) return INVALID_ID;
-  const body =
-    "text" in answer
-      ? { text: String(answer.text) }
-      : { optionIds: answer.optionIds.map(String) };
+  // Solo lo que se espera, con su tipo: la acción recibe datos del navegador.
+  let body: Record<string, unknown>;
+  if ("kind" in answer) {
+    if (!KINDS.has(answer.kind)) return INVALID_ID;
+    body = { kind: answer.kind };
+  } else if ("text" in answer) {
+    body = { text: String(answer.text) };
+  } else {
+    body = { optionIds: answer.optionIds.map(String) };
+    if (answer.certainty !== undefined) {
+      if (!CERTAINTIES.has(answer.certainty)) return INVALID_ID;
+      body.certainty = answer.certainty;
+    }
+  }
   const result = await withSession<unknown>(
     `/answers/${encodeURIComponent(questionId)}`,
     "PUT",

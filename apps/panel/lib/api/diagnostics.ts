@@ -54,6 +54,14 @@ export interface RecordingPlayback {
   durationMs: number;
 }
 
+export type AnswerKind =
+  | "ANSWERED"
+  | "UNKNOWN_FACT"
+  | "CONFIRMED_ABSENCE"
+  | "NOT_APPLICABLE";
+
+export type AnswerCertainty = "SURE" | "APPROXIMATE";
+
 export interface DiagnosticQuestion {
   id: string;
   code: string;
@@ -69,6 +77,9 @@ export interface DiagnosticQuestion {
     id: string;
     text: string | null;
     optionIds: string[];
+    /** Cómo respondió (PF-106): con opciones o texto, "No sé" o "No aplica". */
+    kind: AnswerKind;
+    certainty: AnswerCertainty | null;
     /** Respuesta por voz; puede ser la única respuesta (sin texto). */
     recording: AnswerRecording | null;
     updatedAt: string;

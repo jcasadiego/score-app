@@ -39,6 +39,10 @@ export interface QuestionnaireQuestion {
   /** Dimensión a la que suma; `null` = informativa (PF-98). */
   dimension: ScoringDimension | null;
   axes: ScoringAxis[];
+  /** Solo puntuables (PF-106): pide certeza y admite "No sé" / "No aplica". */
+  asksCertainty: boolean;
+  allowsUnknown: boolean;
+  allowsNotApplicable: boolean;
   options: QuestionnaireOption[];
 }
 
@@ -71,6 +75,10 @@ export interface QuestionInput {
   allowsVoice: boolean;
   dimension: ScoringDimension | null;
   axes: ScoringAxis[];
+  /** Se envían siempre (PF-106); solo valen con dimensión. */
+  asksCertainty: boolean;
+  allowsUnknown: boolean;
+  allowsNotApplicable: boolean;
   options: {
     text: string;
     value: string;

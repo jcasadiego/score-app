@@ -9,7 +9,8 @@ import type {
 
 /**
  * Arma lo que recibe el motor a partir de las respuestas efectivas: la última
- * corrección del revisor (PF-39) o, si no hay, la original. Cada pregunta va
+ * corrección del revisor (PF-39) o, si no hay, la original, con su estado y
+ * certeza (PF-106). Cada pregunta va
  * por su `code` y cada opción por su `value`, que se mantienen entre versiones.
  */
 const OPTION_VALUES = {
@@ -52,10 +53,17 @@ export async function buildScoringInput(
       answers: {
         select: {
           textValue: true,
+          kind: true,
+          certainty: true,
           question: { select: { code: true, type: true, position: true } },
           selections: OPTION_VALUES,
           corrections: {
-            select: { textValue: true, selections: OPTION_VALUES },
+            select: {
+              textValue: true,
+              kind: true,
+              certainty: true,
+              selections: OPTION_VALUES,
+            },
             orderBy: { sequence: 'desc' },
             take: 1,
           },
@@ -65,12 +73,21 @@ export async function buildScoringInput(
   });
 
   const answers: Record<string, ScoringAnswer> = {};
+  /** Estado y certeza efectivos por pregunta (PF-106). */
+  const states = new Map<
+    string,
+    Pick<ScoringMeasurement, 'kind' | 'certainty'>
+  >();
   const ordered = [...diagnostic.answers].sort(
     (a, b) => a.question.position - b.question.position,
   );
   for (const answer of ordered) {
     const { code, type } = answer.question;
     const effective = answer.corrections[0] ?? answer;
+    states.set(code, {
+      kind: effective.kind,
+      certainty: effective.certainty,
+    });
     if (type === QuestionType.FREE_TEXT) {
       answers[code] = effective.textValue ?? '';
       continue;
@@ -101,6 +118,8 @@ export async function buildScoringInput(
         // El filtro de la consulta garantiza la dimensión.
         dimension: question.dimension!,
         axes: question.axes.map(({ axis }) => axis),
+        kind: states.get(question.code)?.kind ?? null,
+        certainty: states.get(question.code)?.certainty ?? null,
         selections,
       };
     });

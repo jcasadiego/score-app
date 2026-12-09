@@ -182,7 +182,10 @@ En QA y PROD la API no se conecta como dueña del esquema:
       resto (intervalos, umbrales, escala de evidencia, dimensiones críticas y
       reglas) es configuración experimental en `src/scoring-engine/internal/`.
       La entrada es `measurements` (PF-98); con varias opciones elegidas,
-      promedia los puntos y toma la evidencia más débil. B2B (sin distinguir
+      promedia los puntos y toma la evidencia más débil. Según cómo se
+      respondió (PF-106): la certeza topa la evidencia ("seguro" E3,
+      "aproximado" E2), "No sé" factual no puntúa y aporta E1, la ausencia
+      confirmada vale 1,00 con E3 y "No aplica" sale de la cobertura. B2B (sin distinguir
       empresa o profesional, PF-26) y un cuestionario sin puntaje quedan
       `FAILED` con un mensaje propio (`ScoringInputError`). La salida no lleva
       pesos, umbrales ni contribuciones: la leen el panel, los flags y la IA
@@ -456,10 +459,19 @@ En QA y PROD la API no se conecta como dueña del esquema:
     triggers en la base, también la inmutabilidad al publicar. Es metodología
     confidencial: `QUESTION_SELECT`, que usa `apps/diagnostico`, no lo trae;
     solo el editor del panel (`QUESTION_EDITOR_SELECT`).
+  - **Certeza, "No sé" y "No aplica" (PF-106):** la pregunta puntuable dice qué
+    ofrece (`asksCertainty`, `allowsUnknown`, `allowsNotApplicable`; fijas al
+    publicar), y la respuesta y la corrección guardan `kind` (`ANSWERED`,
+    `UNKNOWN_FACT`, `CONFIRMED_ABSENCE`, `NOT_APPLICABLE`) y `certainty`
+    (`SURE`, `APPROXIMATE`), como los estados de la entrevista de referencia
+    del cliente. La API responde 422 `ANSWER_STATE_INVALID` si la pregunta no
+    lo admite o falta la certeza, y triggers lo garantizan en la base. La app
+    ve las tres banderas, nunca lo que vale cada estado.
   - Al calcular, `buildScoringInput` (`src/calculations/calculation-input.ts`)
     agrega a la entrada del motor `measurements`: por cada pregunta puntuable,
-    su dimensión, ejes y las opciones elegidas con sus puntos y evidencia (vacío
-    si no se respondió). Queda guardado en `Calculation.input`.
+    su dimensión, ejes, el estado y la certeza efectivos (`kind` `null` si no
+    se respondió) y las opciones elegidas con sus puntos y evidencia. Queda
+    guardado en `Calculation.input`.
 - `prisma/sample-questionnaire.ts` — cuestionario de **prueba** (5-6 preguntas
   informativas por familia, con `isSample` y el prefijo `[Prueba]`), más las
   puntuables de `prisma/sample-scoring-bank.ts`: los bancos experimentales de

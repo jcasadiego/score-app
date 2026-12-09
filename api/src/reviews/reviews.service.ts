@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -17,12 +16,12 @@ import {
   UserRole,
 } from '../../generated/prisma/enums';
 import { AuditService } from '../audit/audit.service';
-import {
-  type ProblemError,
-  VALIDATION_FAILED_CODE,
-} from '../common/problem-details';
+import { type ProblemError } from '../common/problem-details';
 import type { ValidatedEnv } from '../config/validate-env';
-import { validateAnswer } from '../diagnostics/answer-rules';
+import {
+  answerValidationError,
+  validateAnswer,
+} from '../diagnostics/answer-rules';
 import { FlagsService } from '../flags/flags.service';
 import {
   APPROVAL_REQUIREMENTS_NOT_MET,
@@ -73,6 +72,8 @@ const CORRECTION_SELECT = {
   sequence: true,
   answerId: true,
   textValue: true,
+  kind: true,
+  certainty: true,
   selections: OPTION_SELECT,
   reason: true,
   correctedBy: USER_SELECT,
@@ -80,6 +81,8 @@ const CORRECTION_SELECT = {
   answer: {
     select: {
       textValue: true,
+      kind: true,
+      certainty: true,
       selections: OPTION_SELECT,
       question: { select: { id: true, code: true, text: true, type: true } },
     },
@@ -147,6 +150,8 @@ function correctionView({ answer, selections, ...correction }: CorrectionRow) {
     options: selections.map(({ option }) => option),
     original: {
       textValue: answer.textValue,
+      kind: answer.kind,
+      certainty: answer.certainty,
       options: answer.selections.map(({ option }) => option),
     },
   };
@@ -432,6 +437,9 @@ export class ReviewsService {
             select: {
               type: true,
               maxLength: true,
+              asksCertainty: true,
+              allowsUnknown: true,
+              allowsNotApplicable: true,
               options: { select: { id: true } },
             },
           },
@@ -443,14 +451,10 @@ export class ReviewsService {
       const result = validateAnswer(answer.question, {
         text: dto.text,
         optionIds: dto.optionIds,
+        kind: dto.kind,
+        certainty: dto.certainty,
       });
-      if ('errors' in result) {
-        throw new BadRequestException({
-          message: result.errors.map(({ message }) => message),
-          code: VALIDATION_FAILED_CODE,
-          errors: result.errors,
-        });
-      }
+      if ('errors' in result) throw answerValidationError(result);
 
       const sequence = (await this.lastSequence(tx, id)) + 1;
       const correction = await tx.answerCorrection.create({
@@ -460,6 +464,8 @@ export class ReviewsService {
           answerId: dto.answerId,
           questionId: answer.questionId,
           textValue: result.answer.textValue,
+          kind: result.answer.kind,
+          certainty: result.answer.certainty,
           reason: dto.reason,
           correctedById: actor.id,
           selections: {

@@ -201,11 +201,8 @@ const EnvSchema = z
     // con DPA y retención cero. Vacío = `simulated` en desarrollo y `disabled`
     // con NODE_ENV=production: nada sale de SCORE sin configurarlo.
     TRANSCRIPTION_PROVIDER: optional(z.enum(TRANSCRIPTION_PROVIDERS)),
-    TRANSCRIPTION_MODEL: z
-      .string()
-      .min(1)
-      .max(64)
-      .default('gpt-4o-mini-transcribe'),
+    // Vacío = el del proveedor (`DEFAULT_TRANSCRIPTION_MODELS`).
+    TRANSCRIPTION_MODEL: optional(z.string().min(1).max(64)),
     TRANSCRIPTION_TIMEOUT_MS: z.coerce
       .number()
       .int()
@@ -359,6 +356,13 @@ const EnvSchema = z
         code: 'custom',
         path: ['OPENAI_API_KEY'],
         message: 'obligatoria con TRANSCRIPTION_PROVIDER=openai',
+      });
+    }
+    if (env.TRANSCRIPTION_PROVIDER === 'gemini' && !env.GEMINI_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GEMINI_API_KEY'],
+        message: 'obligatoria con TRANSCRIPTION_PROVIDER=gemini',
       });
     }
     if (env.APP_ENV === 'production' && env.TRANSCRIPTION_SIMULATED_FAILURE) {

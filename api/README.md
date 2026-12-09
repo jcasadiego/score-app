@@ -635,8 +635,13 @@ En QA y PROD la API no se conecta como dueña del esquema:
     temporales (1 min, 5 min, 30 min, 2 h; 5 intentos) y al final queda
     `FAILED`. Proveedor por `TRANSCRIPTION_PROVIDER`: `simulated` (texto fijo,
     por defecto en desarrollo), `disabled` (por defecto en servidores: las
-    pendientes esperan) u `openai` (`gpt-4o-mini-transcribe`, español fijo;
-    sin activar hasta el DPA). El detalle del diagnóstico del panel trae
+    pendientes esperan), `openai` (`gpt-4o-mini-transcribe`, español fijo;
+    sin activar hasta el DPA) o `gemini` (PF-118: `gemini-3.5-flash-lite`,
+    el audio dentro de la petición, `audio/mp4` de Safari enviado como
+    `audio/m4a`, instrucción fija de transcripción literal y `store: false`;
+    un audio sin palabras es `INVALID_AUDIO`). `TRANSCRIPTION_MODEL` vacío =
+    el modelo del proveedor. Prueba manual con un audio propio:
+    `pnpm transcription:test <archivo>`. El detalle del diagnóstico del panel trae
     `answer.recording.transcription` (estado, texto, intentos, proveedor,
     error); la app del cliente no. `POST
     /diagnostics/:id/answers/:questionId/transcription/retry` (ambos roles,

@@ -22,6 +22,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageError } from '../storage/storage.port';
 import { StorageService } from '../storage/storage.service';
+import { GeminiTranscriptionAdapter } from './adapters/gemini-transcription.adapter';
 import { OpenAiTranscriptionAdapter } from './adapters/openai-transcription.adapter';
 import { SimulatedTranscriptionAdapter } from './adapters/simulated-transcription.adapter';
 import {
@@ -30,6 +31,7 @@ import {
   TRANSCRIPTION_NOT_FOUND,
 } from './transcription-codes';
 import {
+  DEFAULT_TRANSCRIPTION_MODELS,
   TranscriptionAdapter,
   TranscriptionAdapterError,
   TranscriptionProviderName,
@@ -126,7 +128,7 @@ export class TranscriptionService implements OnModuleDestroy {
     config: ConfigService<ValidatedEnv, true>,
   ) {
     this.providerName = transcriptionProvider(config);
-    this.adapter = createAdapter(this.providerName, config);
+    this.adapter = createTranscriptionAdapter(this.providerName, config);
   }
 
   /** Qué proveedor está configurado, sin la llave. */
@@ -479,7 +481,8 @@ export function transcriptionProvider(
   );
 }
 
-function createAdapter(
+/** El adapter del proveedor configurado; `null` con `disabled`. */
+export function createTranscriptionAdapter(
   provider: TranscriptionProviderName,
   config: ConfigService<ValidatedEnv, true>,
 ): TranscriptionAdapter | null {
@@ -494,7 +497,18 @@ function createAdapter(
       // `validateEnv` exige la llave con este proveedor.
       return new OpenAiTranscriptionAdapter({
         apiKey: config.get('OPENAI_API_KEY', { infer: true })!,
-        model: config.get('TRANSCRIPTION_MODEL', { infer: true }),
+        model:
+          config.get('TRANSCRIPTION_MODEL', { infer: true }) ??
+          DEFAULT_TRANSCRIPTION_MODELS.openai,
+        timeoutMs: config.get('TRANSCRIPTION_TIMEOUT_MS', { infer: true }),
+      });
+    case 'gemini':
+      // `validateEnv` exige la llave con este proveedor.
+      return new GeminiTranscriptionAdapter({
+        apiKey: config.get('GEMINI_API_KEY', { infer: true })!,
+        model:
+          config.get('TRANSCRIPTION_MODEL', { infer: true }) ??
+          DEFAULT_TRANSCRIPTION_MODELS.gemini,
         timeoutMs: config.get('TRANSCRIPTION_TIMEOUT_MS', { infer: true }),
       });
   }

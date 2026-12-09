@@ -393,7 +393,8 @@ describe('validateEnv · transcripción', () => {
   it('sin proveedor arranca, con el modelo y el intervalo por defecto', () => {
     const env = validateEnv(PRODUCTION);
     expect(env.TRANSCRIPTION_PROVIDER).toBeUndefined();
-    expect(env.TRANSCRIPTION_MODEL).toBe('gpt-4o-mini-transcribe');
+    // Sin modelo: el de cada proveedor (`DEFAULT_TRANSCRIPTION_MODELS`).
+    expect(env.TRANSCRIPTION_MODEL).toBeUndefined();
     expect(env.TRANSCRIPTION_INTERVAL_MS).toBe(30_000);
   });
 
@@ -408,6 +409,19 @@ describe('validateEnv · transcripción', () => {
         OPENAI_API_KEY: 'sk-test',
       }).TRANSCRIPTION_PROVIDER,
     ).toBe('openai');
+  });
+
+  it('con gemini exige la llave de Gemini', () => {
+    expect(() =>
+      validateEnv({ ...BASE, TRANSCRIPTION_PROVIDER: 'gemini' }),
+    ).toThrow(/GEMINI_API_KEY: obligatoria con TRANSCRIPTION_PROVIDER=gemini/);
+    expect(
+      validateEnv({
+        ...BASE,
+        TRANSCRIPTION_PROVIDER: 'gemini',
+        GEMINI_API_KEY: 'llave-de-prueba',
+      }).TRANSCRIPTION_PROVIDER,
+    ).toBe('gemini');
   });
 
   it('el fallo forzado del simulado sirve en QA pero no en producción', () => {

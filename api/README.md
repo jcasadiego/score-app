@@ -654,6 +654,18 @@ En QA y PROD la API no se conecta como dueña del esquema:
     solo la cantidad). Primero borra el objeto y después marca: un fallo se
     reintenta en la siguiente pasada. Respaldo en el bucket: regla de ciclo de
     vida a 365 días (`docs/infra/almacenamiento.md`).
+  - **Datos de mercado** (PF-114, `src/market-data`): contraste para el
+    panel, detrás de `MarketDataAdapter` (`MARKET_DATA_DRIVER`: `disabled`,
+    por defecto, o `fake`, ficticio y determinista; Chartmetric con PF-115).
+    `GET /diagnostics/:id/market-data` devuelve la instantánea guardada sin
+    consultar al proveedor (`{ enabled: false }` si está desactivado), y
+    `POST .../market-data/refresh` (ambos roles) consulta y la reemplaza:
+    solo con el diagnóstico enviado, con un id de Spotify o YouTube sacado de
+    sus enlaces y sin la revisión aprobada (409 `MARKET_DATA_FROZEN`). Una
+    consulta en curso por caso y una cada 10 minutos (429 con
+    `Retry-After`); un fallo del proveedor da 502/503 y conserva la anterior.
+    Cada consulta queda en `market_data_requests`. Nada de esto llega al
+    motor, a las alertas ni a la IA del informe.
   - **Recuperación** (pública): `POST /access-link-recoveries` (`{ email }`)
     responde siempre 202 y envía en segundo plano un enlace nuevo para el
     diagnóstico sin completar más reciente de ese correo, sin revocar el

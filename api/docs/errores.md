@@ -89,6 +89,13 @@ Un código publicado no cambia de significado.
 | `RULE_SET_DRAFT_EXISTS` | 409 | Ya hay un borrador de pesos abierto: hay que activarlo o descartarlo antes de crear otro (PF-96). |
 | `RULE_SET_VERSION_NOT_DRAFT` | 409 | La versión de pesos está activa o retirada: no se edita, no se descarta ni se vuelve a activar. |
 | `RULE_SET_VERSION_INVALID` | 422 | El borrador de pesos no se puede activar; `errors` trae cada perfil y eje con problema (`field` = `PROFILE.AXIS`, o `PROFILE.AXIS.DIMENSION` para un peso fuera de rango; `code` = `WEIGHT_MISSING`, `WEIGHT_OUT_OF_RANGE` o `AXIS_TOTAL_NOT_100`). |
+| `MARKET_DATA_DISABLED` | 503 | Los datos de mercado están desactivados (`MARKET_DATA_DRIVER=disabled` o sin valor). |
+| `MARKET_DATA_FROZEN` | 409 | La revisión del caso está aprobada: la instantánea de datos de mercado quedó fija a esa fecha (PF-114). Se puede refrescar de nuevo si se reabre. |
+| `MARKET_DATA_NO_IDENTIFIERS` | 409 | El diagnóstico no tiene un enlace de Spotify o YouTube con un formato que se pueda consultar. |
+| `MARKET_DATA_REFRESH_IN_PROGRESS` | 409 | Ya hay una consulta de datos de mercado en curso para el diagnóstico. |
+| `MARKET_DATA_REFRESH_TOO_SOON` | 429 | La última consulta de datos de mercado del diagnóstico es de hace menos de 10 minutos; `Retry-After` dice cuántos segundos faltan. Una fallida no cuenta. |
+| `MARKET_DATA_PROVIDER_ERROR` | 502 | El proveedor de datos de mercado respondió con un error o devolvió datos que no se pudieron guardar. La instantánea anterior se conserva. |
+| `MARKET_DATA_PROVIDER_UNAVAILABLE` | 503 | El proveedor de datos de mercado no respondió a tiempo o no está disponible. La instantánea anterior se conserva. |
 | `SERVICE_UNAVAILABLE` | 503 | La API o una dependencia no está disponible. |
 
 Otro estado HTTP sin código propio recibe su frase en `UPPER_SNAKE_CASE`.

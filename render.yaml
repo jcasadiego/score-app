@@ -130,6 +130,10 @@ services:
       # variable, la API arranca igual pero no transcribe (disabled).
       - key: TRANSCRIPTION_PROVIDER
         value: simulated
+      # Datos de mercado de contraste (PF-114): ficticios en QA hasta PF-115.
+      # Opcional: sin cargarla a mano en Render, QA arranca con la sección apagada.
+      - key: MARKET_DATA_DRIVER
+        value: fake
       # Almacenamiento (PF-85): bucket privado de R2 en la cuenta de QA, solo
       # datos de prueba (docs/infra/almacenamiento.md). Llave limitada al bucket.
       - key: STORAGE_DRIVER

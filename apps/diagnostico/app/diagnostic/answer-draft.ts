@@ -1,6 +1,7 @@
 import type {
   AnswerCertainty,
   AnswerKind,
+  FactValue,
   Question,
 } from "@/lib/api/types";
 
@@ -16,6 +17,8 @@ export interface Draft {
   kind: DraftKind;
   /** Solo con opciones elegidas y si la pregunta la pide. */
   certainty: AnswerCertainty | null;
+  /** Sí / No / No sé de la pregunta adicional (PF-107), solo con opciones. */
+  fact: FactValue | null;
 }
 
 export const toDraft = (question: Question): Draft => ({
@@ -23,6 +26,7 @@ export const toDraft = (question: Question): Draft => ({
   optionIds: question.answer?.optionIds ?? [],
   kind: question.answer?.kind ?? "ANSWERED",
   certainty: question.answer?.certainty ?? null,
+  fact: question.answer?.fact ?? null,
 });
 
 export const draftPrint = (draft: Draft) =>
@@ -31,6 +35,7 @@ export const draftPrint = (draft: Draft) =>
     [...draft.optionIds].sort(),
     draft.kind,
     draft.certainty,
+    draft.fact,
   ]);
 
 /** Sin nada elegido ni escrito, ni "No sé" ni "No aplica". */
@@ -61,15 +66,23 @@ export function toPayload(question: Question, draft: Draft): AnswerPayload {
     return { kind: draft.kind as Exclude<DraftKind, "ANSWERED" | "UNKNOWN"> };
   }
   if (question.type === "FREE_TEXT") return { text: draft.text.trim() };
-  return question.asksCertainty && draft.certainty
-    ? { optionIds: draft.optionIds, certainty: draft.certainty }
-    : { optionIds: draft.optionIds };
+  return {
+    optionIds: draft.optionIds,
+    ...(question.asksCertainty && draft.certainty && { certainty: draft.certainty }),
+    ...(question.factPrompt && draft.fact && { fact: draft.fact }),
+  };
 }
 
 export type AnswerPayload =
   | { text: string }
-  | { optionIds: string[]; certainty?: AnswerCertainty }
+  | { optionIds: string[]; certainty?: AnswerCertainty; fact?: FactValue }
   | { kind: Exclude<AnswerKind, "ANSWERED"> };
+
+export const FACT_LABELS: Record<FactValue, string> = {
+  YES: "Sí",
+  NO: "No",
+  UNKNOWN: "No sé",
+};
 
 export const CERTAINTY_LABELS: Record<AnswerCertainty, string> = {
   SURE: "Es segura",

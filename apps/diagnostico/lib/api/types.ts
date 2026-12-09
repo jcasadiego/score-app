@@ -34,11 +34,15 @@ export type AnswerKind =
 
 export type AnswerCertainty = "SURE" | "APPROXIMATE";
 
+/** Respuesta a la pregunta adicional de sí o no (PF-107). */
+export type FactValue = "YES" | "NO" | "UNKNOWN";
+
 export interface SavedAnswer {
   text: string | null;
   optionIds: string[];
   kind: AnswerKind;
   certainty: AnswerCertainty | null;
+  fact: FactValue | null;
   recording: SavedRecording | null;
 }
 
@@ -65,6 +69,11 @@ export interface Question {
   allowsUnknown: boolean;
   /** Ofrece "No aplica" (PF-106). */
   allowsNotApplicable: boolean;
+  /**
+   * Pregunta adicional de sí o no, tras elegir una opción (PF-107); `null` si
+   * no la tiene. Responderla es opcional.
+   */
+  factPrompt: string | null;
   options: AnswerOption[];
   answer: SavedAnswer | null;
 }

@@ -8,6 +8,7 @@ import {
   CERTAINTY_LABELS,
   type Draft,
   isComplete,
+  FACT_LABELS,
   STATE_SUMMARY,
 } from "./answer-draft";
 import { RequiredTag } from "./question-step";
@@ -32,9 +33,12 @@ function answerSummary(
     .filter((o) => draft!.optionIds.includes(o.id))
     .map((o) => o.text)
     .join(", ");
-  return draft!.certainty
+  const summary = draft!.certainty
     ? `${chosen} (${CERTAINTY_LABELS[draft!.certainty].toLowerCase()})`
     : chosen;
+  return question.factPrompt && draft!.fact
+    ? `${summary}\n${question.factPrompt} ${FACT_LABELS[draft!.fact]}`
+    : summary;
 }
 
 /** Revisión antes de enviar. React escapa todo lo que muestra. */

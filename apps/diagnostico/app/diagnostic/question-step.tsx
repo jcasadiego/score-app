@@ -3,7 +3,7 @@
 import type { RefObject } from "react";
 import type { Question, SavedRecording } from "@/lib/api/types";
 import { Card } from "@/components/ui";
-import type { Draft } from "./questionnaire";
+import { CERTAINTY_LABELS, type Draft, needsCertainty } from "./answer-draft";
 import { SaveStatusLine } from "./save-status";
 import type { SaveStatus } from "./use-autosave";
 import { VoiceRecorder } from "./voice-recorder";
@@ -96,7 +96,15 @@ export function QuestionStep({
           maxLength={max}
           rows={6}
           onChange={(e) =>
-            onChange({ text: e.target.value, optionIds: [] }, true)
+            onChange(
+              {
+                text: e.target.value,
+                optionIds: [],
+                kind: "ANSWERED",
+                certainty: null,
+              },
+              true,
+            )
           }
           onBlur={onBlur}
           className="mt-4 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base leading-relaxed"
@@ -115,14 +123,39 @@ export function QuestionStep({
   }
 
   const multiple = question.type === "MULTIPLE_CHOICE";
+  // Elegir una opción deja atrás "No sé" o "No aplica"; la certeza se
+  // conserva si ya la había indicado (PF-106).
   const toggle = (optionId: string, checked: boolean) => {
+    const current = draft.kind === "ANSWERED" ? draft.optionIds : [];
     const optionIds = multiple
       ? checked
-        ? [...draft.optionIds, optionId]
-        : draft.optionIds.filter((id) => id !== optionId)
+        ? [...current, optionId]
+        : current.filter((id) => id !== optionId)
       : [optionId];
-    onChange({ text: "", optionIds }, false);
+    onChange(
+      {
+        text: "",
+        optionIds,
+        kind: "ANSWERED",
+        certainty: optionIds.length > 0 ? draft.certainty : null,
+      },
+      false,
+    );
   };
+  const setState = (kind: Draft["kind"]) =>
+    onChange({ text: "", optionIds: [], kind, certainty: null }, false);
+  const setCertainty = (certainty: Draft["certainty"]) =>
+    onChange({ ...draft, certainty }, false);
+
+  const chose = draft.kind === "ANSWERED" && draft.optionIds.length > 0;
+  const unknown =
+    draft.kind === "UNKNOWN" ||
+    draft.kind === "UNKNOWN_FACT" ||
+    draft.kind === "CONFIRMED_ABSENCE";
+  const pendingCertainty = needsCertainty(question, draft);
+  const offersStates = question.allowsUnknown || question.allowsNotApplicable;
+  // A medias no se guarda: no se muestra "Guardado" hasta completarla.
+  const pending = pendingCertainty || draft.kind === "UNKNOWN";
 
   return (
     <Card>
@@ -142,7 +175,10 @@ export function QuestionStep({
                 type={multiple ? "checkbox" : "radio"}
                 name={base}
                 value={option.id}
-                checked={draft.optionIds.includes(option.id)}
+                checked={
+                  draft.kind === "ANSWERED" &&
+                  draft.optionIds.includes(option.id)
+                }
                 onChange={(e) => toggle(option.id, e.target.checked)}
                 className="size-5 shrink-0 accent-brand"
               />
@@ -150,9 +186,122 @@ export function QuestionStep({
             </label>
           ))}
         </div>
+        {offersStates && (
+          <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4">
+            <p className="text-sm text-ink-muted">
+              Si no puedes elegir una opción:
+            </p>
+            {question.allowsUnknown && (
+              <label className={OPTION_CLASS}>
+                <input
+                  type="radio"
+                  name={`${base}-state`}
+                  checked={unknown}
+                  onChange={() => setState("UNKNOWN")}
+                  className="size-5 shrink-0 accent-brand"
+                />
+                <span>No sé</span>
+              </label>
+            )}
+            {question.allowsNotApplicable && (
+              <label className={OPTION_CLASS}>
+                <input
+                  type="radio"
+                  name={`${base}-state`}
+                  checked={draft.kind === "NOT_APPLICABLE"}
+                  onChange={() => setState("NOT_APPLICABLE")}
+                  className="size-5 shrink-0 accent-brand"
+                />
+                <span>No aplica a mi caso</span>
+              </label>
+            )}
+          </div>
+        )}
       </fieldset>
+      {question.asksCertainty && chose && (
+        <div className="mt-5 border-t border-line pt-4">
+          <fieldset
+            aria-describedby={
+              pendingCertainty ? `${base}-certainty-hint` : undefined
+            }
+          >
+            <legend className="text-base font-medium">
+              ¿Qué tan segura es tu respuesta?
+            </legend>
+            {pendingCertainty && (
+              <p
+                id={`${base}-certainty-hint`}
+                className="mt-1 text-sm text-ink-muted"
+              >
+                Elige una para guardar tu respuesta.
+              </p>
+            )}
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              {(["SURE", "APPROXIMATE"] as const).map((certainty) => (
+                <label key={certainty} className={`${OPTION_CLASS} sm:flex-1`}>
+                  <input
+                    type="radio"
+                    name={`${base}-certainty`}
+                    checked={draft.certainty === certainty}
+                    onChange={() => setCertainty(certainty)}
+                    className="size-5 shrink-0 accent-brand"
+                  />
+                  <span>{CERTAINTY_LABELS[certainty]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      )}
+      {unknown && (
+        <div className="mt-5 border-t border-line pt-4">
+          <fieldset
+            aria-describedby={
+              draft.kind === "UNKNOWN" ? `${base}-unknown-hint` : undefined
+            }
+          >
+            <legend className="text-base font-medium">
+              ¿Por qué no lo sabes?
+            </legend>
+            {draft.kind === "UNKNOWN" && (
+              <p
+                id={`${base}-unknown-hint`}
+                className="mt-1 text-sm text-ink-muted"
+              >
+                Elige una para guardar tu respuesta.
+              </p>
+            )}
+            <div className="mt-3 flex flex-col gap-3">
+              <label className={OPTION_CLASS}>
+                <input
+                  type="radio"
+                  name={`${base}-unknown`}
+                  checked={draft.kind === "UNKNOWN_FACT"}
+                  onChange={() => setState("UNKNOWN_FACT")}
+                  className="size-5 shrink-0 accent-brand"
+                />
+                <span>No tengo el dato o no sé dónde verlo</span>
+              </label>
+              <label className={OPTION_CLASS}>
+                <input
+                  type="radio"
+                  name={`${base}-unknown`}
+                  checked={draft.kind === "CONFIRMED_ABSENCE"}
+                  onChange={() => setState("CONFIRMED_ABSENCE")}
+                  className="size-5 shrink-0 accent-brand"
+                />
+                <span>Sé que eso no existe o no lo hacemos</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      )}
       <div className="mt-3">
-        <SaveStatusLine id={statusId} status={status} onRetry={onRetry} />
+        <SaveStatusLine
+          id={statusId}
+          status={pending ? undefined : status}
+          onRetry={onRetry}
+        />
       </div>
     </Card>
   );

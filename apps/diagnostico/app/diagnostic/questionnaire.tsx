@@ -17,6 +17,13 @@ import {
   saveExternalLink,
   submitDiagnostic,
 } from "./actions";
+import {
+  type Draft,
+  draftPrint,
+  isComplete,
+  toDraft,
+  toPayload,
+} from "./answer-draft";
 import { ExitDialog } from "./exit-dialog";
 import { LinksStep } from "./links-step";
 import { PLATFORMS } from "./platforms";
@@ -25,24 +32,8 @@ import { ReviewStep } from "./review-step";
 import { useAutosave } from "./use-autosave";
 import { VOICE_CONSENT_VERSION } from "./voice-consent";
 
-export interface Draft {
-  text: string;
-  optionIds: string[];
-}
-
 /** Espera tras la última tecla antes de guardar un texto. */
 const TEXT_SAVE_DELAY_MS = 800;
-
-export const isEmptyDraft = (draft: Draft | undefined) =>
-  !draft || (draft.text.trim() === "" && draft.optionIds.length === 0);
-
-const draftPrint = (draft: Draft) =>
-  JSON.stringify([draft.text.trim(), [...draft.optionIds].sort()]);
-
-const toDraft = (question: Question): Draft => ({
-  text: question.answer?.text ?? "",
-  optionIds: question.answer?.optionIds ?? [],
-});
 
 /**
  * El cuestionario: una pregunta por paso, luego los enlaces externos y al final
@@ -101,18 +92,16 @@ export function Questionnaire({
     fingerprint: draftPrint,
     persist: (questionId, draft) => {
       const question = questions.find((q) => q.id === questionId);
-      if (isEmptyDraft(draft)) {
+      if (!question) return deleteAnswer(questionId);
+      // Vacía o a medias (falta la certeza o aclarar el "No sé"): queda sin
+      // responder hasta completarla.
+      if (!isComplete(question, draft)) {
         // Con grabación, vaciar el texto deja la respuesta solo con la voz.
         return recordingsRef.current[questionId]
           ? saveAnswer(questionId, { text: "" })
           : deleteAnswer(questionId);
       }
-      return saveAnswer(
-        questionId,
-        question?.type === "FREE_TEXT"
-          ? { text: draft.text.trim() }
-          : { optionIds: draft.optionIds },
-      );
+      return saveAnswer(questionId, toPayload(question, draft));
     },
   });
   const linkSaves = useAutosave<string>({
@@ -150,7 +139,7 @@ export function Questionnaire({
   }, [answerQueue, linkQueue]);
 
   const isAnswered = (q: Question) =>
-    !isEmptyDraft(drafts[q.id]) || recordings[q.id] != null;
+    isComplete(q, drafts[q.id]) || recordings[q.id] != null;
   const answered = questions.filter(isAnswered).length;
 
   function setRecording(questionId: string, recording: SavedRecording | null) {

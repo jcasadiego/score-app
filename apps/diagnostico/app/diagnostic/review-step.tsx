@@ -4,7 +4,12 @@ import { useEffect, useRef, type RefObject } from "react";
 import { Alert, Card, buttonClass } from "@/components/ui";
 import type { Question, SavedRecording } from "@/lib/api/types";
 import { PLATFORMS } from "./platforms";
-import { isEmptyDraft, type Draft } from "./questionnaire";
+import {
+  CERTAINTY_LABELS,
+  type Draft,
+  isComplete,
+  STATE_SUMMARY,
+} from "./answer-draft";
 import { RequiredTag } from "./question-step";
 import { formatDuration } from "./voice-consent";
 
@@ -16,14 +21,20 @@ function answerSummary(
   const voice = recording
     ? `Respuesta por voz (${formatDuration(recording.durationMs)})`
     : "";
-  if (isEmptyDraft(draft)) return voice;
+  if (!isComplete(question, draft)) return voice;
+  if (draft!.kind !== "ANSWERED" && draft!.kind !== "UNKNOWN") {
+    return STATE_SUMMARY[draft!.kind];
+  }
   if (question.type === "FREE_TEXT") {
     return [draft!.text.trim(), voice].filter(Boolean).join("\n");
   }
-  return question.options
+  const chosen = question.options
     .filter((o) => draft!.optionIds.includes(o.id))
     .map((o) => o.text)
     .join(", ");
+  return draft!.certainty
+    ? `${chosen} (${CERTAINTY_LABELS[draft!.certainty].toLowerCase()})`
+    : chosen;
 }
 
 /** Revisión antes de enviar. React escapa todo lo que muestra. */

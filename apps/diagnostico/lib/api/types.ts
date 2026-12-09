@@ -25,9 +25,20 @@ export interface SavedRecording {
   audioDeletedAt?: string | null;
 }
 
+/** Cómo se respondió (PF-106): con opciones o texto, "No sé" o "No aplica". */
+export type AnswerKind =
+  | "ANSWERED"
+  | "UNKNOWN_FACT"
+  | "CONFIRMED_ABSENCE"
+  | "NOT_APPLICABLE";
+
+export type AnswerCertainty = "SURE" | "APPROXIMATE";
+
 export interface SavedAnswer {
   text: string | null;
   optionIds: string[];
+  kind: AnswerKind;
+  certainty: AnswerCertainty | null;
   recording: SavedRecording | null;
 }
 
@@ -48,6 +59,12 @@ export interface Question {
   maxLength: number | null;
   /** Acepta también una respuesta por voz (solo texto libre). */
   allowsVoice: boolean;
+  /** Al elegir una opción, pide si es segura o aproximada (PF-106). */
+  asksCertainty: boolean;
+  /** Ofrece "No sé", con su aclaración (PF-106). */
+  allowsUnknown: boolean;
+  /** Ofrece "No aplica" (PF-106). */
+  allowsNotApplicable: boolean;
   options: AnswerOption[];
   answer: SavedAnswer | null;
 }

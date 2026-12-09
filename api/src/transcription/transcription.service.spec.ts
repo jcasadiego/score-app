@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageError } from '../storage/storage.port';
 import { StorageService } from '../storage/storage.service';
+import { TranscriptionAdapterError } from './transcription.port';
 import { SIMULATED_TRANSCRIPT } from './adapters/simulated-transcription.adapter';
 import {
   BACKOFF_MS,
@@ -30,6 +31,7 @@ const CLAIMED = {
 describe('TranscriptionService', () => {
   let tx: {
     $queryRaw: Mock;
+    aiCallLog: { create: Mock; count: Mock };
     answerRecording: { findFirst: Mock };
     answerTranscription: {
       update: Mock;
@@ -75,6 +77,10 @@ describe('TranscriptionService', () => {
   beforeEach(() => {
     tx = {
       $queryRaw: vi.fn().mockResolvedValue([]),
+      aiCallLog: {
+        create: vi.fn().mockResolvedValue({ id: 'log-1' }),
+        count: vi.fn().mockResolvedValue(0),
+      },
       answerRecording: {
         findFirst: vi.fn().mockResolvedValue({ audioDeletedAt: null }),
       },
@@ -172,6 +178,85 @@ describe('TranscriptionService', () => {
     const entry = audit.record.mock.calls[0][0];
     expect(entry.action).toBe('TRANSCRIPTION_COMPLETED');
     expect(JSON.stringify(entry)).not.toContain('simulada');
+  });
+
+  describe('tope por hora y registro de uso (PF-119)', () => {
+    /** Un proveedor real de mentira, sin red. */
+    function withRealProvider() {
+      env.TRANSCRIPTION_PROVIDER = 'gemini';
+      env.GEMINI_API_KEY = 'llave-de-prueba';
+      const service = build();
+      const transcribe = vi.fn().mockResolvedValue({ text: 'Hola' });
+      Object.assign(service as unknown as Record<string, unknown>, {
+        adapter: {
+          name: 'gemini',
+          model: 'gemini-3.5-flash-lite',
+          simulated: false,
+          transcribe,
+        },
+      });
+      return { service, transcribe };
+    }
+
+    it('cada llamada al proveedor queda en ai_call_logs, sin audio ni texto', async () => {
+      const { service } = withRealProvider();
+      await processOne(service);
+      const { data } = tx.aiCallLog.create.mock.calls[0][0];
+      expect(data).toMatchObject({
+        use: 'transcription',
+        provider: 'gemini',
+        model: 'gemini-3.5-flash-lite',
+        outcome: 'SUCCEEDED',
+        failureReason: null,
+        entity: 'AnswerTranscription',
+        entityId: 'tr-1',
+      });
+      expect(JSON.stringify(data)).not.toContain('Hola');
+    });
+
+    it('un fallo del proveedor queda registrado con su código', async () => {
+      const { service, transcribe } = withRealProvider();
+      transcribe.mockRejectedValue(
+        new TranscriptionAdapterError(TranscriptionErrorCode.TIMEOUT),
+      );
+      await processOne(service);
+      expect(tx.aiCallLog.create.mock.calls[0][0].data).toMatchObject({
+        outcome: 'FAILED',
+        failureReason: 'TIMEOUT',
+      });
+    });
+
+    it('al llegar al tope no reserva ni llama: la pendiente espera sin sumar un intento', async () => {
+      env.TRANSCRIPTION_MAX_CALLS_PER_HOUR = 3;
+      const { service, transcribe } = withRealProvider();
+      tx.aiCallLog.count.mockResolvedValue(3);
+      expect(await processOne(service)).toBe(0);
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+      expect(tx.answerTranscription.update).not.toHaveBeenCalled();
+      expect(transcribe).not.toHaveBeenCalled();
+      const { where } = tx.aiCallLog.count.mock.calls[0][0];
+      expect(where.use).toEqual({ in: ['transcription'] });
+    });
+
+    it('bajo el tope transcribe; sin tope ni siquiera cuenta', async () => {
+      env.TRANSCRIPTION_MAX_CALLS_PER_HOUR = 3;
+      const first = withRealProvider();
+      tx.aiCallLog.count.mockResolvedValue(2);
+      expect(await processOne(first.service)).toBe(1);
+      expect(first.transcribe).toHaveBeenCalled();
+
+      delete env.TRANSCRIPTION_MAX_CALLS_PER_HOUR;
+      tx.aiCallLog.count.mockClear();
+      await processOne(withRealProvider().service);
+      expect(tx.aiCallLog.count).not.toHaveBeenCalled();
+    });
+
+    it('el simulado no tiene tope', async () => {
+      env.TRANSCRIPTION_MAX_CALLS_PER_HOUR = 1;
+      tx.aiCallLog.count.mockResolvedValue(99);
+      expect(await processOne(build())).toBe(1);
+      expect(tx.aiCallLog.count).not.toHaveBeenCalled();
+    });
   });
 
   it('si el audio cambió mientras se procesaba, descarta el resultado', async () => {

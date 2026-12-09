@@ -296,6 +296,20 @@ describe('validateEnv · IA', () => {
     },
   );
 
+  it('los topes por hora son opcionales y, si se dan, enteros positivos', () => {
+    expect(validateEnv(BASE).AI_MAX_CALLS_PER_HOUR).toBeUndefined();
+    expect(
+      validateEnv({ ...BASE, AI_MAX_CALLS_PER_HOUR: '60' })
+        .AI_MAX_CALLS_PER_HOUR,
+    ).toBe(60);
+    expect(() => validateEnv({ ...BASE, AI_MAX_CALLS_PER_HOUR: '0' })).toThrow(
+      /AI_MAX_CALLS_PER_HOUR/,
+    );
+    expect(() =>
+      validateEnv({ ...BASE, TRANSCRIPTION_MAX_CALLS_PER_HOUR: '-1' }),
+    ).toThrow(/TRANSCRIPTION_MAX_CALLS_PER_HOUR/);
+  });
+
   it('con claude exige la API key, también si solo un uso lo pide', () => {
     expect(() => validateEnv({ ...BASE, AI_FLAGS_PROVIDER: 'claude' })).toThrow(
       /ANTHROPIC_API_KEY: obligatoria con AI_FLAGS_PROVIDER=claude/,

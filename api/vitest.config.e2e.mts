@@ -12,6 +12,11 @@ export default defineConfig({
     // La llave de MFA es fija y solo para tests.
     env: {
       MAIL_DRIVER: 'log',
+      // Ni la IA ni la voz salen a un proveedor real, aunque el `.env` lo pida.
+      AI_PROVIDER: 'stub',
+      AI_FLAGS_PROVIDER: 'stub',
+      AI_REPORT_PROVIDER: 'stub',
+      TRANSCRIPTION_PROVIDER: 'simulated',
       MFA_ENCRYPTION_KEY: 'dGVzdC1rZXktbm8tdXNhci1lbi1lbnRvcm5vcy1yZWE=',
       // Sin red y con contadores por proceso: cada suite arranca su propia API.
       // El almacenamiento en Postgres tiene su propio e2e.

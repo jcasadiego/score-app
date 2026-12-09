@@ -20,6 +20,8 @@ import type {
   AiTask,
   AiUse,
 } from './ai.types';
+import { AI_USES } from './ai.types';
+import { CALL_LIMIT_REASON, realCallsInLastHour } from './call-limit';
 import { minimize } from './minimize';
 import { estimateCostUsd } from './pricing';
 import { buildSystem, buildUserContent } from './prompt-envelope';
@@ -92,6 +94,20 @@ export class AiService {
     const jsonSchema = z.toJSONSchema(task.schema, { target: 'draft-7' });
     delete (jsonSchema as Record<string, unknown>).$schema;
 
+    // Tope de llamadas por hora (PF-119, OWASP LLM10): no sale al proveedor.
+    if (!adapter.simulated && (await this.overHourlyLimit())) {
+      this.logger.warn(
+        `Tope de llamadas a la IA por hora alcanzado: no se pidió ${task.prompt.id}@${task.prompt.version}`,
+      );
+      const callLogId = await this.record(task, {
+        provider: adapter.name,
+        model,
+        failure: CALL_LIMIT_REASON,
+        durationMs: 0,
+      });
+      return { ok: false, reason: CALL_LIMIT_REASON, callLogId };
+    }
+
     const started = Date.now();
     let response: AiProviderResponse | undefined;
     let failure: AiFailureReason | undefined;
@@ -130,6 +146,13 @@ export class AiService {
       return { ok: false, reason: failure ?? 'invalid_output', callLogId };
     }
     return { ok: true, value, simulated: adapter.simulated, callLogId };
+  }
+
+  /** Si ya se llegó a `AI_MAX_CALLS_PER_HOUR` (vacía = sin tope). */
+  private async overHourlyLimit(): Promise<boolean> {
+    const limit = this.config.get('AI_MAX_CALLS_PER_HOUR', { infer: true });
+    if (!limit) return false;
+    return (await realCallsInLastHour(this.prisma, [...AI_USES])) >= limit;
   }
 
   /** JSON que cumple el esquema, o `undefined`: nunca un dato a medias. */
@@ -221,6 +244,8 @@ export class AiService {
         select: { id: true },
       });
       logId = log.id;
+      // Frenada por el tope: nada salió a un tercero, no va a la bitácora.
+      if (failure === CALL_LIMIT_REASON) return logId;
       // Datos del cliente que salen a un tercero: queda en la bitácora.
       await this.audit.record({
         actorType: AuditActorType.SYSTEM,

@@ -53,7 +53,9 @@ export type AiFailureReason =
   | 'rate_limited'
   | 'provider_error'
   | 'refused'
-  | 'invalid_output';
+  | 'invalid_output'
+  /** El tope de llamadas por hora (PF-119): no se llamó al proveedor. */
+  | 'call_limit';
 
 /**
  * `callLogId` es el registro de la llamada en `ai_call_logs`, para quien deba

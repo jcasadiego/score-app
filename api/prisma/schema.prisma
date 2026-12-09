@@ -863,7 +863,7 @@ enum AiCallOutcome {
 /// `Diagnostic` y su id), por referencia y sin llave foránea, como la bitácora.
 model AiCallLog {
   id               String        @id @default(cuid())
-  /// Para qué se usó (`flags`, `report`).
+  /// Para qué se usó (`flags`, `report` o, desde PF-119, `transcription`).
   use              String        @db.VarChar(32)
   provider         String        @db.VarChar(32)
   /// Modelo pedido, y el que respondió si el proveedor usó otro (fallback).

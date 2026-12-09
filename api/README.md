@@ -221,6 +221,11 @@ En QA y PROD la API no se conecta como dueña del esquema:
     - Con `APP_ENV=production` no se admite `stub`.
     - Con `claude`, `ANTHROPIC_API_KEY` es obligatoria; con `gemini`,
       `GEMINI_API_KEY`.
+    - Tope por hora (PF-119, OWASP LLM10): `AI_MAX_CALLS_PER_HOUR` cuenta en
+      `ai_call_logs` las llamadas reales de alertas e informe de la última
+      hora (vale con varias instancias). Al llegar, no se llama al proveedor:
+      `call_limit`, registrado en `ai_call_logs` y sin bitácora (nada salió).
+      Vacía = sin tope. Los e2e fuerzan `stub` y `simulated`.
   - **Seguridad:**
     - Los datos se minimizan antes de salir (`minimize.ts`): rechaza claves de
       contacto y enmascara correos, teléfonos y los textos de `redact`.
@@ -641,7 +646,10 @@ En QA y PROD la API no se conecta como dueña del esquema:
     `audio/m4a`, instrucción fija de transcripción literal y `store: false`;
     un audio sin palabras es `INVALID_AUDIO`). `TRANSCRIPTION_MODEL` vacío =
     el modelo del proveedor. Prueba manual con un audio propio:
-    `pnpm transcription:test <archivo>`. El detalle del diagnóstico del panel trae
+    `pnpm transcription:test <archivo>`. Cada llamada al proveedor queda en
+    `ai_call_logs` (uso `transcription`, solo metadatos), y
+    `TRANSCRIPTION_MAX_CALLS_PER_HOUR` frena la bandeja antes de reservar:
+    la pendiente espera sin sumar un intento (PF-119). El detalle del diagnóstico del panel trae
     `answer.recording.transcription` (estado, texto, intentos, proveedor,
     error); la app del cliente no. `POST
     /diagnostics/:id/answers/:questionId/transcription/retry` (ambos roles,

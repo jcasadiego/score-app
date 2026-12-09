@@ -119,6 +119,12 @@ services:
       # Blueprint.
       - key: GEMINI_API_KEY
         sync: false
+      # Topes por hora a un proveedor real (PF-119). Opcionales: sin cargarlos
+      # a mano en Render, QA arranca igual, sin tope.
+      - key: AI_MAX_CALLS_PER_HOUR
+        value: "60"
+      - key: TRANSCRIPTION_MAX_CALLS_PER_HOUR
+        value: "60"
       # CRM (PF-80/PF-82): `simulated` no saca datos de SCORE. Para enviar a
       # Funnel Up, `funnelup` con token y subcuenta (cargados a mano: el deploy
       # no sincroniza el Blueprint). La subcuenta es la real de MFP: en QA cada

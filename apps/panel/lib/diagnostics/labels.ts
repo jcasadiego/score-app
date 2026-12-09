@@ -59,3 +59,18 @@ export const ACCESS_LINK_ORIGIN_LABELS: Record<AccessLinkOrigin, string> = {
 /** Espejo de `CREATION_REASON_MAX` de `api/src/diagnostics/dto/limits.ts`. */
 export const CREATION_REASON_MIN = 3;
 export const CREATION_REASON_MAX = 500;
+
+/** Espejo de `AnswerKind`, `AnswerCertainty` y `FactValue` (PF-106, PF-107). */
+export const ANSWER_STATE_LABELS = {
+  ANSWERED: "Respondida",
+  UNKNOWN_FACT: "No sé: no tiene el dato",
+  CONFIRMED_ABSENCE: "No sé: confirma que no existe",
+  NOT_APPLICABLE: "No aplica",
+} as const;
+
+export const CERTAINTY_LABELS = {
+  SURE: "Segura",
+  APPROXIMATE: "Aproximada",
+} as const;
+
+export const FACT_VALUE_LABELS = { YES: "Sí", NO: "No", UNKNOWN: "No sé" } as const;

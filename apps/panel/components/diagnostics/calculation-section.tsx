@@ -7,6 +7,7 @@ import {
   App,
   Button,
   Card,
+  Collapse,
   Descriptions,
   Empty,
   Flex,
@@ -32,6 +33,7 @@ import {
   isCalculationInProgress,
 } from "@/lib/diagnostics/calculation-labels";
 import { LocalDate } from "@/components/local-date";
+import { isInternalOutput, ResultSummary } from "./result-summary";
 import {
   latestCalculationAction,
   requestCalculationAction,
@@ -326,7 +328,23 @@ export function CalculationSection({
                 de SCORE.
               </Typography.Text>
             )}
-            <CalculationOutput output={current.output} />
+            {isInternalOutput(current.output) ? (
+              <>
+                <ResultSummary output={current.output} />
+                <Collapse
+                  size="small"
+                  items={[
+                    {
+                      key: "raw",
+                      label: "Todos los datos del motor",
+                      children: <CalculationOutput output={current.output} />,
+                    },
+                  ]}
+                />
+              </>
+            ) : (
+              <CalculationOutput output={current.output} />
+            )}
           </Flex>
         ) : (
           !inProgress && (

@@ -54,3 +54,30 @@ export const CALCULATIONS_PAGE_SIZE = 10;
 export const POLL_DELAYS_MS = [
   1_500, 3_000, 5_000, 8_000, 13_000, 20_000, 30_000, 30_000, 30_000,
 ];
+
+/**
+ * Niveles del motor interno en español (metodología del cliente, PF-97):
+ * cinco de Madurez y cuatro de Potencial.
+ */
+export const LEVEL_LABELS: Record<string, string> = {
+  INFORMAL: "Informal",
+  BASIC: "Básico",
+  STRUCTURED: "Estructurado",
+  FORMALIZED: "Formalizado",
+  FINANCIALIZED: "Financiarizado",
+  LATENT: "Latente",
+  EMERGING: "Emergente",
+  ATTRACTIVE: "Atractivo",
+  SCALABLE: "Escalable",
+};
+
+export const CONFIDENCE_LEVEL_LABELS: Record<string, string> = {
+  LOW: "Baja",
+  MEDIUM: "Media",
+  HIGH: "Alta",
+};
+
+export const AXIS_GAP_LABELS: Record<string, string> = {
+  POTENTIAL_ABOVE_MATURITY: "el Potencial supera a la Madurez",
+  MATURITY_ABOVE_POTENTIAL: "la Madurez supera al Potencial",
+};

@@ -11,7 +11,17 @@ import {
   Radio,
   Typography,
 } from "antd";
-import type { DiagnosticQuestion } from "@/lib/api/diagnostics";
+import type {
+  AnswerCertainty,
+  AnswerKind,
+  DiagnosticQuestion,
+  FactValue,
+} from "@/lib/api/diagnostics";
+import {
+  ANSWER_STATE_LABELS,
+  CERTAINTY_LABELS,
+  FACT_VALUE_LABELS,
+} from "@/lib/diagnostics/labels";
 import type { AnswerCorrection } from "@/lib/api/reviews";
 import { REVIEW_REASON_MAX } from "@/lib/reviews/labels";
 import { AnswerView } from "@/components/diagnostics/diagnostic-detail";
@@ -21,6 +31,9 @@ import {
 } from "@/app/(panel)/reviews/actions";
 
 interface CorrectionValues {
+  kind: AnswerKind;
+  certainty?: AnswerCertainty;
+  fact?: FactValue;
   text?: string;
   optionIds?: string[];
   single?: string;
@@ -53,6 +66,9 @@ export function CorrectionModal({
   onCancel: () => void;
 }) {
   const [saving, startSaving] = useTransition();
+  // Un `Form` por apertura: el padre monta el modal con una `key` nueva.
+  const [form] = Form.useForm<CorrectionValues>();
+  const kind = Form.useWatch("kind", form);
   const answer = question.answer;
 
   const effectiveText = current ? current.textValue : (answer?.text ?? null);
@@ -66,12 +82,26 @@ export function CorrectionModal({
   const effectiveOptions = current
     ? current.options.map(({ id }) => id)
     : (answer?.optionIds ?? []);
-  // Certeza y hecho efectivos (PF-106, PF-107): se conservan al corregir las
-  // opciones. Corregirlos tiene su pantalla en PF-111.
+  // Estado, certeza y hecho efectivos (PF-106, PF-107), corregibles (PF-111).
+  const effectiveKind = current ? current.kind : (answer?.kind ?? "ANSWERED");
   const effectiveCertainty = current ? current.certainty : (answer?.certainty ?? null);
   const effectiveFact = current ? current.fact : (answer?.fact ?? null);
+  const kindOptions = (
+    [
+      "ANSWERED",
+      ...(question.allowsUnknown ? (["UNKNOWN_FACT", "CONFIRMED_ABSENCE"] as const) : []),
+      ...(question.allowsNotApplicable ? (["NOT_APPLICABLE"] as const) : []),
+    ] as AnswerKind[]
+  ).map((value) => ({ value, label: ANSWER_STATE_LABELS[value] }));
+  // La certeza va solo con opciones (la API la rechaza en texto libre).
+  const asksCertainty = question.asksCertainty && question.type !== "FREE_TEXT";
+  const asksFact = !!question.factPrompt && question.type !== "FREE_TEXT";
+  const answered = (kind ?? effectiveKind) === "ANSWERED";
   const initialValues: CorrectionValues = {
     reason: "",
+    kind: effectiveKind,
+    ...(effectiveCertainty && { certainty: effectiveCertainty }),
+    ...(effectiveFact && { fact: effectiveFact }),
     ...(question.type === "FREE_TEXT" && {
       text: (fromTranscript ? transcript : effectiveText) ?? "",
     }),
@@ -82,7 +112,9 @@ export function CorrectionModal({
   function submit(values: CorrectionValues) {
     if (!answer) return;
     const value =
-      question.type === "FREE_TEXT"
+      values.kind !== "ANSWERED"
+        ? { kind: values.kind }
+        : question.type === "FREE_TEXT"
         ? { text: values.text ?? "" }
         : {
             optionIds:
@@ -91,8 +123,8 @@ export function CorrectionModal({
                   ? [values.single]
                   : []
                 : (values.optionIds ?? []),
-            ...(effectiveCertainty && { certainty: effectiveCertainty }),
-            ...(effectiveFact && { fact: effectiveFact }),
+            ...(asksCertainty && values.certainty && { certainty: values.certainty }),
+            ...(asksFact && values.fact && { fact: values.fact }),
           };
     startSaving(async () => {
       onDone(
@@ -142,12 +174,27 @@ export function CorrectionModal({
 
         <Form<CorrectionValues>
           id={FORM_ID}
+          form={form}
           layout="vertical"
           initialValues={initialValues}
           onFinish={submit}
           disabled={saving}
         >
-          {question.type === "FREE_TEXT" && (
+          {kindOptions.length > 1 && (
+            <Form.Item name="kind" label="Estado de la respuesta">
+              <Radio.Group
+                options={kindOptions}
+                style={{ display: "flex", flexDirection: "column", gap: 8 }}
+              />
+            </Form.Item>
+          )}
+          {!answered && (
+            <Typography.Paragraph type="secondary">
+              Sin valor: la pregunta queda como &quot;{ANSWER_STATE_LABELS[kind ?? effectiveKind]}&quot;
+              y se recalcula así.
+            </Typography.Paragraph>
+          )}
+          {answered && question.type === "FREE_TEXT" && (
             <Form.Item
               name="text"
               label="Valor corregido"
@@ -163,7 +210,7 @@ export function CorrectionModal({
               <Input.TextArea rows={4} autoFocus />
             </Form.Item>
           )}
-          {question.type === "SINGLE_CHOICE" && (
+          {answered && question.type === "SINGLE_CHOICE" && (
             <Form.Item
               name="single"
               label="Valor corregido"
@@ -175,7 +222,7 @@ export function CorrectionModal({
               />
             </Form.Item>
           )}
-          {question.type === "MULTIPLE_CHOICE" && (
+          {answered && question.type === "MULTIPLE_CHOICE" && (
             <Form.Item
               name="optionIds"
               label="Valor corregido"
@@ -186,6 +233,34 @@ export function CorrectionModal({
               <Checkbox.Group
                 options={options}
                 style={{ display: "flex", flexDirection: "column", gap: 8 }}
+              />
+            </Form.Item>
+          )}
+          {answered && asksCertainty && (
+            <Form.Item
+              name="certainty"
+              label="Certeza"
+              rules={[{ required: true, message: "Elige la certeza." }]}
+            >
+              <Radio.Group
+                options={(["SURE", "APPROXIMATE"] as const).map((value) => ({
+                  value,
+                  label: CERTAINTY_LABELS[value],
+                }))}
+              />
+            </Form.Item>
+          )}
+          {answered && asksFact && (
+            <Form.Item
+              name="fact"
+              label={<span style={{ overflowWrap: "anywhere" }}>{question.factPrompt}</span>}
+              extra="Opcional. Alimenta las alertas del motor."
+            >
+              <Radio.Group
+                options={(["YES", "NO", "UNKNOWN"] as const).map((value) => ({
+                  value,
+                  label: FACT_VALUE_LABELS[value],
+                }))}
               />
             </Form.Item>
           )}

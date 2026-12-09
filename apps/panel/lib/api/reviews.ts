@@ -180,6 +180,7 @@ export function createCorrection(
     answerId: string;
     text?: string;
     optionIds?: string[];
+    kind?: AnswerKind;
     certainty?: AnswerCertainty;
     fact?: FactValue;
     reason: string;

@@ -256,6 +256,9 @@ describe('Cálculos del motor (e2e, base propia)', () => {
       asksCertainty: true,
       allowsUnknown: true,
       allowsNotApplicable: true,
+      // Hecho hacia las reglas KO/COH (PF-107).
+      factCode: 'ACTIVE_INCOME_REPERTOIRE',
+      factPrompt: '¿Tu repertorio genera ingresos hoy?',
       options: [
         {
           value: 'none',
@@ -322,6 +325,7 @@ describe('Cálculos del motor (e2e, base propia)', () => {
           axes: ['MATURITY'],
           kind: 'ANSWERED',
           certainty: null,
+          fact: null,
           selections: [
             { value: 'released', evidence: 'E4', points: { MATURITY: 4 } },
           ],
@@ -333,6 +337,7 @@ describe('Cálculos del motor (e2e, base propia)', () => {
           axes: ['MATURITY'],
           kind: null,
           certainty: null,
+          fact: { code: 'ACTIVE_INCOME_REPERTOIRE', value: null },
           selections: [],
         },
       ],
@@ -445,8 +450,79 @@ describe('Cálculos del motor (e2e, base propia)', () => {
       axes: ['MATURITY'],
       kind: 'CONFIRMED_ABSENCE',
       certainty: null,
+      fact: { code: 'ACTIVE_INCOME_REPERTOIRE', value: null },
       selections: [],
     });
+  });
+
+  it('el hecho va con la opción elegida y llega al motor (PF-107)', async () => {
+    const { id, session } = await answered();
+    const docs = `${SESSIONS}/current/answers/${questions.docs}`;
+    const stage = `${SESSIONS}/current/answers/${questions.stage}`;
+
+    // La app ve el texto de la subpregunta, nunca el código del hecho.
+    const { body: current } = await server()
+      .get(`${SESSIONS}/current`)
+      .set(as(session))
+      .expect(200);
+    const shown = current.questions.find(
+      (q: { id: string }) => q.id === questions.docs,
+    );
+    expect(shown.factPrompt).toBe('¿Tu repertorio genera ingresos hoy?');
+    expect(JSON.stringify(current)).not.toMatch(
+      /factCode|ACTIVE_INCOME_REPERTOIRE/,
+    );
+
+    // Sin hecho en la pregunta, o sin opción elegida: 422.
+    const notCollected = await server()
+      .put(stage)
+      .set(as(session))
+      .send({ optionIds: [questions.released], fact: 'YES' })
+      .expect(422);
+    expect(notCollected.body).toMatchObject({
+      code: 'ANSWER_STATE_INVALID',
+      errors: [{ field: 'fact', code: 'FACT_NOT_ALLOWED' }],
+    });
+    await server()
+      .put(docs)
+      .set(as(session))
+      .send({ kind: 'UNKNOWN_FACT', fact: 'YES' })
+      .expect(422);
+    await server()
+      .put(docs)
+      .set(as(session))
+      .send({ optionIds: [questions.docsFull], certainty: 'SURE', fact: 'X' })
+      .expect(400);
+
+    const { body: saved } = await server()
+      .put(docs)
+      .set(as(session))
+      .send({ optionIds: [questions.docsFull], certainty: 'SURE', fact: 'YES' })
+      .expect(200);
+    expect(saved).toMatchObject({ kind: 'ANSWERED', fact: 'YES' });
+
+    // La base lo garantiza aunque alguien escriba directo.
+    await expect(
+      prisma.answer.updateMany({
+        where: { diagnosticId: id, questionId: questions.stage },
+        data: { fact: 'NO' },
+      }),
+    ).rejects.toThrow();
+
+    await server()
+      .post(`${SESSIONS}/current/submission`)
+      .set(as(session))
+      .expect(201);
+    await settled(id);
+    const [calculation] = await calculations(id);
+    expect(
+      (calculation.input as { measurements: unknown[] }).measurements,
+    ).toContainEqual(
+      expect.objectContaining({
+        questionCode: 'docs',
+        fact: { code: 'ACTIVE_INCOME_REPERTOIRE', value: 'YES' },
+      }),
+    );
   });
 
   it('con el motor desactivado completa igual, recalcular da 503 y al activarlo se procesa', async () => {

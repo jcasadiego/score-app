@@ -1,6 +1,7 @@
 import {
   AnswerCertainty,
   AnswerKind,
+  FactValue,
   QuestionType,
 } from '../../generated/prisma/enums';
 import {
@@ -21,6 +22,8 @@ export interface AnswerInput {
   /** Cómo se respondió (PF-106). Sin valor, `ANSWERED`. */
   kind?: AnswerKind;
   certainty?: AnswerCertainty;
+  /** Respuesta al hecho de la pregunta (PF-107). Sin valor, omitido. */
+  fact?: FactValue;
 }
 
 export interface AnsweredQuestion {
@@ -29,6 +32,8 @@ export interface AnsweredQuestion {
   asksCertainty: boolean;
   allowsUnknown: boolean;
   allowsNotApplicable: boolean;
+  /** Si recoge un hecho (PF-107). */
+  factCode: string | null;
   options: { id: string }[];
 }
 
@@ -39,6 +44,7 @@ export interface ValidAnswer {
   optionIds: string[];
   kind: AnswerKind;
   certainty: AnswerCertainty | null;
+  fact: FactValue | null;
 }
 
 /**
@@ -86,8 +92,19 @@ export function validateAnswer(
       message: 'Esta pregunta no pide certeza.',
     });
   }
+  if (question.factCode === null && input.fact !== undefined) {
+    return notAdmitted({
+      field: 'fact',
+      code: 'FACT_NOT_ALLOWED',
+      message: 'Esta pregunta no tiene una pregunta adicional de sí o no.',
+    });
+  }
   return {
-    answer: { ...result.answer, certainty: input.certainty ?? null },
+    answer: {
+      ...result.answer,
+      certainty: input.certainty ?? null,
+      fact: input.fact ?? null,
+    },
   };
 }
 
@@ -112,6 +129,14 @@ function validateState(
       message: 'La certeza solo acompaña a una opción elegida.',
     });
   }
+  if (input.fact !== undefined) {
+    return notAdmitted({
+      field: 'fact',
+      code: 'FACT_NOT_ALLOWED',
+      message:
+        'La pregunta adicional de sí o no solo acompaña a una opción elegida.',
+    });
+  }
   const unknown =
     kind === AnswerKind.UNKNOWN_FACT || kind === AnswerKind.CONFIRMED_ABSENCE;
   if (unknown && !question.allowsUnknown) {
@@ -128,7 +153,15 @@ function validateState(
       message: 'Esta pregunta no admite "No aplica".',
     });
   }
-  return { answer: { textValue: null, optionIds: [], kind, certainty: null } };
+  return {
+    answer: {
+      textValue: null,
+      optionIds: [],
+      kind,
+      certainty: null,
+      fact: null,
+    },
+  };
 }
 
 /** Opciones o texto de una respuesta `ANSWERED`. */
@@ -136,7 +169,7 @@ function validateContent(
   question: AnsweredQuestion,
   input: AnswerInput,
 ):
-  | { answer: Omit<ValidAnswer, 'certainty'> }
+  | { answer: Omit<ValidAnswer, 'certainty' | 'fact'> }
   | { errors: ProblemError[]; status: 400 } {
   const kind = AnswerKind.ANSWERED;
   if (question.type === QuestionType.FREE_TEXT) {

@@ -404,6 +404,12 @@ model Question {
   allowsUnknown          Boolean              @default(false) @map("allows_unknown")
   /// Permite responder "No aplica" (PF-106).
   allowsNotApplicable    Boolean              @default(false) @map("allows_not_applicable")
+  /// Hecho que la pregunta recoge aparte del puntaje (PF-107), del catálogo de
+  /// la metodología, con el texto de su subpregunta Sí / No / No sé. Uno como
+  /// máximo, solo en preguntas con dimensión, ambos o ninguno (CHECK), fijo al
+  /// publicar. El código es metodología: no sale hacia `apps/diagnostico`.
+  factCode               FactCode?            @map("fact_code")
+  factPrompt             String?              @map("fact_prompt") @db.VarChar(500)
 
   options       AnswerOption[]
   axes          QuestionAxis[]
@@ -495,6 +501,43 @@ enum AnswerCertainty {
   APPROXIMATE
 
   @@map("answer_certainty")
+}
+
+/// Hechos que leen las reglas KO/COH del motor (PF-107). Cada valor se
+/// traduce al campo de la metodología del cliente en el motor interno.
+enum FactCode {
+  /// repertorio_ingresos_activos
+  ACTIVE_INCOME_REPERTOIRE
+  /// activo_genera_regalias_actuales
+  ASSET_EARNS_CURRENT_ROYALTIES
+  /// permisos_criticos_pendientes_cerca_fecha
+  CRITICAL_PERMITS_PENDING_NEAR_DATE
+  /// modelo_con_regalias_o_derechos
+  ROYALTY_OR_RIGHTS_MODEL
+  /// trabaja_en_solitario_por_diseno
+  SOLO_BY_DESIGN
+  /// separa_impacto_turistico_de_ingresos
+  SEPARATES_TOURISM_IMPACT_FROM_REVENUE
+  /// separa_capa1_de_impacto_externo
+  SEPARATES_LAYER_ONE_FROM_EXTERNAL_IMPACT
+  /// separacion_composicion_fonograma_clara
+  CLEAR_COMPOSITION_RECORDING_SPLIT
+  /// tiene_comunidad_audiencia_propia
+  OWN_AUDIENCE_COMMUNITY
+  /// empresa_hibrida_con_audiencia
+  HYBRID_COMPANY_WITH_AUDIENCE
+
+  @@map("fact_code")
+}
+
+/// Respuesta del cliente al hecho de la pregunta (PF-107). Sin valor = omitido.
+/// Solo Sí y No llegan a las reglas.
+enum FactValue {
+  YES
+  NO
+  UNKNOWN
+
+  @@map("fact_value")
 }
 
 /// Estado guardado del diagnóstico. "Abandonado" no se guarda: es cualquier
@@ -621,6 +664,8 @@ model Answer {
   /// PF-106. Sin opciones ni texto salvo `ANSWERED` (trigger).
   kind                   AnswerKind       @default(ANSWERED)
   certainty              AnswerCertainty?
+  /// PF-107. Solo si la pregunta tiene hecho y la respuesta es `ANSWERED` (trigger).
+  fact                   FactValue?
   createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1010,6 +1055,8 @@ model AnswerCorrection {
   /// Estado y certeza corregidos (PF-106), con las mismas reglas que la respuesta.
   kind          AnswerKind       @default(ANSWERED)
   certainty     AnswerCertainty?
+  /// Hecho corregido (PF-107), con las mismas reglas que la respuesta.
+  fact          FactValue?
   reason        String           @db.VarChar(500)
   correctedById String           @map("corrected_by_id")
   correctedBy   User             @relation(fields: [correctedById], references: [id], onDelete: Restrict)

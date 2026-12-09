@@ -3,6 +3,8 @@ import type {
   AnswerKind,
   DiagnosticFamily,
   EvidenceLevel,
+  FactCode,
+  FactValue,
   ScoringAxis,
   ScoringDimension,
 } from '../../generated/prisma/enums';
@@ -66,6 +68,12 @@ export interface ScoringMeasurement {
   kind?: AnswerKind | null;
   /** Certeza declarada, solo con opciones y si la pregunta la pide (PF-106). */
   certainty?: AnswerCertainty | null;
+  /**
+   * Hecho que recoge la pregunta y lo que respondió el cliente (PF-107), o
+   * `null` si no lo recoge. `value` es `null` si lo omitió. Lo que cumple una
+   * regla lo decide el motor: "No sé" u omitido nunca.
+   */
+  fact?: { code: FactCode; value: FactValue | null } | null;
   selections: ScoringSelection[];
 }
 

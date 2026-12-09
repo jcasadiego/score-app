@@ -185,7 +185,10 @@ En QA y PROD la API no se conecta como dueña del esquema:
       promedia los puntos y toma la evidencia más débil. Según cómo se
       respondió (PF-106): la certeza topa la evidencia ("seguro" E3,
       "aproximado" E2), "No sé" factual no puntúa y aporta E1, la ausencia
-      confirmada vale 1,00 con E3 y "No aplica" sale de la cobertura. B2B (sin distinguir
+      confirmada vale 1,00 con E3 y "No aplica" sale de la cobertura. Las
+      reglas con condiciones `fact` leen los hechos de las preguntas (PF-107,
+      `factsOf`): solo un Sí o un No llegan, con el nombre del campo de la
+      metodología (`FACT_FIELDS`); "No sé" u omitido nunca cumplen. B2B (sin distinguir
       empresa o profesional, PF-26) y un cuestionario sin puntaje quedan
       `FAILED` con un mensaje propio (`ScoringInputError`). La salida no lleva
       pesos, umbrales ni contribuciones: la leen el panel, los flags y la IA
@@ -467,6 +470,14 @@ En QA y PROD la API no se conecta como dueña del esquema:
     del cliente. La API responde 422 `ANSWER_STATE_INVALID` si la pregunta no
     lo admite o falta la certeza, y triggers lo garantizan en la base. La app
     ve las tres banderas, nunca lo que vale cada estado.
+  - **Hechos (PF-107):** la pregunta puntuable puede recoger un hecho que leen
+    las reglas KO/COH (`factCode`, catálogo cerrado `FactCode`, y `factPrompt`,
+    el texto de su subpregunta Sí / No / No sé), como los
+    `campos_factuales_extra` de los bancos del cliente. Uno como máximo por
+    pregunta, fijo al publicar; el mismo hecho puede estar en dos preguntas. La
+    respuesta y la corrección guardan `fact` (`YES`, `NO`, `UNKNOWN`; vacío =
+    omitido) solo con `kind` `ANSWERED` (422 `FACT_NOT_ALLOWED`, y CHECK y
+    triggers en la base). La app ve solo `factPrompt`, nunca el código.
   - Al calcular, `buildScoringInput` (`src/calculations/calculation-input.ts`)
     agrega a la entrada del motor `measurements`: por cada pregunta puntuable,
     su dimensión, ejes, el estado y la certeza efectivos (`kind` `null` si no

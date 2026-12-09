@@ -7,7 +7,11 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import { AnswerCertainty, AnswerKind } from '../../../generated/prisma/enums';
+import {
+  AnswerCertainty,
+  AnswerKind,
+  FactValue,
+} from '../../../generated/prisma/enums';
 import { ANSWER_TEXT_MAX, ID_MAX, MAX_SELECTED_OPTIONS } from './limits';
 
 /**
@@ -40,4 +44,13 @@ export class AnswerDto {
   @IsOptional()
   @IsEnum(AnswerCertainty)
   certainty?: AnswerCertainty;
+
+  /**
+   * Sí / No / No sé del hecho de la pregunta (PF-107), solo con opciones y si
+   * la pregunta lo recoge. Sin valor, omitido.
+   */
+  @ApiPropertyOptional({ enum: FactValue, enumName: 'FactValue' })
+  @IsOptional()
+  @IsEnum(FactValue)
+  fact?: FactValue;
 }

@@ -112,6 +112,7 @@ export class DiagnosticSessionsService {
               optionIds: [],
               kind: AnswerKind.ANSWERED,
               certainty: null,
+              fact: null,
             },
           }
         : validateAnswer(question, input);
@@ -126,6 +127,7 @@ export class DiagnosticSessionsService {
         textValue: result.answer.textValue,
         kind: result.answer.kind,
         certainty: result.answer.certainty,
+        fact: result.answer.fact,
       };
       const { id } = await tx.answer.upsert({
         where: { diagnosticId_questionId: { diagnosticId, questionId } },
@@ -380,6 +382,7 @@ export class DiagnosticSessionsService {
         asksCertainty: true,
         allowsUnknown: true,
         allowsNotApplicable: true,
+        factCode: true,
         options: { select: { id: true } },
       },
     });

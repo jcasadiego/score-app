@@ -7,6 +7,7 @@ import {
   type ScoringMeasurement,
 } from '../scoring-engine.port';
 import {
+  factsOf,
   InternalScoringEngineAdapter,
   toEngineMeasurement,
 } from './internal-scoring-engine.adapter';
@@ -148,6 +149,62 @@ describe('InternalScoringEngineAdapter', () => {
     });
   });
 
+  describe('hechos hacia las reglas KO (PF-107)', () => {
+    type FactAnswer = NonNullable<ScoringMeasurement['fact']>['value'];
+    const alertCodes = async (input: ScoringInput) =>
+      ((await adapter.evaluate(input)).result.alerts as { code: string }[]).map(
+        ({ code }) => code,
+      );
+
+    const projectWith = (legal: number, fact: FactAnswer): ScoringInput => ({
+      ...PROJECT_INPUT,
+      measurements: [
+        ...PROJECT_INPUT.measurements!,
+        measurement('leg_f01_02', 'LEGAL', legal),
+        {
+          ...measurement('ing_f01_03', 'REVENUE', 3),
+          fact: { code: 'ACTIVE_INCOME_REPERTOIRE', value: fact },
+        },
+      ],
+    });
+
+    it('KO-LEG-02 se dispara con LEG-F01-02 <= 2 y el hecho en Sí', async () => {
+      expect(await alertCodes(projectWith(2, 'YES'))).toContain('KO-LEG-02');
+    });
+
+    it.each<FactAnswer>(['NO', 'UNKNOWN', null])(
+      'KO-LEG-02 no se dispara con el hecho en %s',
+      async (fact) => {
+        expect(await alertCodes(projectWith(2, fact))).not.toContain(
+          'KO-LEG-02',
+        );
+      },
+    );
+
+    it('KO-LEG-02 no se dispara con LEG-F01-02 > 2 aunque el hecho sea Sí', async () => {
+      expect(await alertCodes(projectWith(3, 'YES'))).not.toContain(
+        'KO-LEG-02',
+      );
+    });
+
+    it('KO-F04-LEG-02 no se dispara con el hecho en No aunque LEG-F04-02 <= 2', async () => {
+      const eventWith = (fact: FactAnswer): ScoringInput => ({
+        family: 'EVENT',
+        questionnaireVersion: 1,
+        answers: {},
+        measurements: [
+          measurement('est_f04_01', 'STRATEGY', 3),
+          {
+            ...measurement('leg_f04_02', 'LEGAL', 1),
+            fact: { code: 'CRITICAL_PERMITS_PENDING_NEAR_DATE', value: fact },
+          },
+        ],
+      });
+      expect(await alertCodes(eventWith('NO'))).not.toContain('KO-F04-LEG-02');
+      expect(await alertCodes(eventWith('YES'))).toContain('KO-F04-LEG-02');
+    });
+  });
+
   it('sin versión activa o con pesos inválidos, falla', async () => {
     getActive.mockResolvedValue(null);
     await expect(adapter.evaluate(PROJECT_INPUT)).rejects.toThrow(Error);
@@ -237,6 +294,30 @@ describe('toEngineMeasurement', () => {
           kind: 'NOT_APPLICABLE',
         }),
       ).toMatchObject({ points: {}, evidence: null, applicable: false });
+    });
+  });
+});
+
+describe('factsOf (PF-107)', () => {
+  it('pasa Sí y No por el campo de la metodología y deja fuera No sé u omitido', () => {
+    const withFact = (
+      code: string,
+      value: NonNullable<ScoringMeasurement['fact']>['value'],
+    ): ScoringMeasurement => ({
+      ...measurement(code, 'REVENUE', 3),
+      fact: { code: 'ASSET_EARNS_CURRENT_ROYALTIES', value },
+    });
+    expect(
+      factsOf([
+        withFact('a', 'YES'),
+        withFact('b', 'NO'),
+        withFact('c', 'UNKNOWN'),
+        withFact('d', null),
+        measurement('e', 'LEGAL', 2),
+      ]),
+    ).toEqual({
+      a: { activo_genera_regalias_actuales: true },
+      b: { activo_genera_regalias_actuales: false },
     });
   });
 });

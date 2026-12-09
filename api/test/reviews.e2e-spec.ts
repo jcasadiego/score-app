@@ -139,7 +139,7 @@ describe('Revisión (e2e, base propia)', () => {
     await server()
       .put(`${current}/answers/${questions.docs}`)
       .set(session)
-      .send({ optionIds: [questions.docsFull], certainty: 'SURE' })
+      .send({ optionIds: [questions.docsFull], certainty: 'SURE', fact: 'YES' })
       .expect(200);
     await server().post(`${current}/submission`).set(session).expect(201);
     return created.id as string;
@@ -321,6 +321,9 @@ describe('Revisión (e2e, base propia)', () => {
       asksCertainty: true,
       allowsUnknown: true,
       allowsNotApplicable: true,
+      // Hecho hacia las reglas KO/COH (PF-107).
+      factCode: 'ACTIVE_INCOME_REPERTOIRE',
+      factPrompt: '¿Tu repertorio genera ingresos hoy?',
       options: [
         {
           value: 'none',
@@ -614,7 +617,7 @@ describe('Revisión (e2e, base propia)', () => {
         kind: 'NOT_APPLICABLE',
         certainty: null,
         options: [],
-        original: { kind: 'ANSWERED', certainty: 'SURE' },
+        original: { kind: 'ANSWERED', certainty: 'SURE', fact: 'YES' },
       });
 
       engine.received = [];
@@ -625,6 +628,42 @@ describe('Revisión (e2e, base propia)', () => {
           kind: 'NOT_APPLICABLE',
           certainty: null,
           selections: [],
+        }),
+      );
+    });
+
+    it('el hecho corregido manda sobre el original (PF-107)', async () => {
+      const { diagnosticId, reviewId, docsAnswer, stageAnswer } = await ready();
+      await take(reviewId).expect(200);
+      await correct(
+        reviewId,
+        {
+          answerId: stageAnswer,
+          optionIds: [questions.released],
+          fact: 'NO',
+          reason: 'Sin hecho',
+        },
+        422,
+      );
+      const { body } = await correct(
+        reviewId,
+        {
+          answerId: docsAnswer,
+          optionIds: [questions.docsFull],
+          certainty: 'SURE',
+          fact: 'NO',
+          reason: 'El repertorio no genera ingresos hoy',
+        },
+        201,
+      );
+      expect(body).toMatchObject({ fact: 'NO', original: { fact: 'YES' } });
+
+      engine.received = [];
+      await recalculate(diagnosticId);
+      expect(engine.received.at(-1)?.measurements).toContainEqual(
+        expect.objectContaining({
+          questionCode: 'docs',
+          fact: { code: 'ACTIVE_INCOME_REPERTOIRE', value: 'NO' },
         }),
       );
     });

@@ -68,7 +68,13 @@ describe('Cálculos del motor (e2e, base propia)', () => {
   let prisma: PrismaService;
   let approver: { id: string; token: string };
   let reviewer: { id: string; token: string };
-  let questions: { stage: string; story: string; released: string };
+  let questions: {
+    stage: string;
+    story: string;
+    released: string;
+    docs: string;
+    docsFull: string;
+  };
   let leadCount = 0;
 
   const server = () => request(app.getHttpServer());
@@ -238,10 +244,39 @@ describe('Cálculos del motor (e2e, base propia)', () => {
       required: true,
       maxLength: 50,
     });
+    // Con certeza, "No sé" y "No aplica" (PF-106). Opcional: los casos que no
+    // la responden la dejan omitida.
+    const docs = await add({
+      code: 'docs',
+      text: '¿Tienen registro de sus obras?',
+      type: 'SINGLE_CHOICE',
+      required: false,
+      dimension: 'DATA',
+      axes: ['MATURITY'],
+      asksCertainty: true,
+      allowsUnknown: true,
+      allowsNotApplicable: true,
+      options: [
+        {
+          value: 'none',
+          text: 'Ninguno',
+          evidence: 'E3',
+          scores: [{ axis: 'MATURITY', points: 1 }],
+        },
+        {
+          value: 'full',
+          text: 'Completo',
+          evidence: 'E4',
+          scores: [{ axis: 'MATURITY', points: 5 }],
+        },
+      ],
+    });
     questions = {
       stage: stage.id,
       story: story.id,
       released: stage.options.find((o) => o.value === 'released')!.id,
+      docs: docs.id,
+      docsFull: docs.options.find((o) => o.value === 'full')!.id,
     };
     await server()
       .post(`${versions}/${draft.id}/publication`)
@@ -285,9 +320,20 @@ describe('Cálculos del motor (e2e, base propia)', () => {
           questionCode: 'stage',
           dimension: 'STRATEGY',
           axes: ['MATURITY'],
+          kind: 'ANSWERED',
+          certainty: null,
           selections: [
             { value: 'released', evidence: 'E4', points: { MATURITY: 4 } },
           ],
+        },
+        // Sin responder: omitida (el motor no la cuenta como cero).
+        {
+          questionCode: 'docs',
+          dimension: 'DATA',
+          axes: ['MATURITY'],
+          kind: null,
+          certainty: null,
+          selections: [],
         },
       ],
     });
@@ -303,6 +349,104 @@ describe('Cálculos del motor (e2e, base propia)', () => {
     });
     expect(done.ruleSetVersionId).not.toBeNull();
     expect(done.finishedAt).not.toBeNull();
+  });
+
+  it('certeza, "No sé" y "No aplica" solo donde la pregunta los ofrece (PF-106)', async () => {
+    const { id, session } = await answered();
+    const docs = `${SESSIONS}/current/answers/${questions.docs}`;
+    const stage = `${SESSIONS}/current/answers/${questions.stage}`;
+
+    // La app ve qué ofrece cada pregunta, nunca su puntaje.
+    const { body: current } = await server()
+      .get(`${SESSIONS}/current`)
+      .set(as(session))
+      .expect(200);
+    const shown = current.questions.find(
+      (q: { id: string }) => q.id === questions.docs,
+    );
+    expect(shown).toMatchObject({
+      asksCertainty: true,
+      allowsUnknown: true,
+      allowsNotApplicable: true,
+    });
+    expect(JSON.stringify(current)).not.toMatch(
+      /dimension|axes|evidence|scores|points/,
+    );
+
+    // Sin certeza en una pregunta que la pide: 422.
+    const missing = await server()
+      .put(docs)
+      .set(as(session))
+      .send({ optionIds: [questions.docsFull] })
+      .expect(422);
+    expect(missing.body).toMatchObject({
+      code: 'ANSWER_STATE_INVALID',
+      errors: [{ field: 'certainty', code: 'CERTAINTY_REQUIRED' }],
+    });
+    // Una pregunta sin las banderas rechaza "No sé" y la certeza.
+    await server()
+      .put(stage)
+      .set(as(session))
+      .send({ kind: 'UNKNOWN_FACT' })
+      .expect(422);
+    await server()
+      .put(stage)
+      .set(as(session))
+      .send({ optionIds: [questions.released], certainty: 'SURE' })
+      .expect(422);
+
+    const { body: approximate } = await server()
+      .put(docs)
+      .set(as(session))
+      .send({ optionIds: [questions.docsFull], certainty: 'APPROXIMATE' })
+      .expect(200);
+    expect(approximate).toMatchObject({
+      optionIds: [questions.docsFull],
+      kind: 'ANSWERED',
+      certainty: 'APPROXIMATE',
+    });
+    // Pasar a "No sé" borra la opción elegida.
+    const { body: absent } = await server()
+      .put(docs)
+      .set(as(session))
+      .send({ kind: 'CONFIRMED_ABSENCE' })
+      .expect(200);
+    expect(absent).toMatchObject({
+      optionIds: [],
+      kind: 'CONFIRMED_ABSENCE',
+      certainty: null,
+    });
+
+    // La base lo garantiza aunque alguien escriba directo.
+    await expect(
+      prisma.answer.updateMany({
+        where: { diagnosticId: id, questionId: questions.stage },
+        data: { kind: 'NOT_APPLICABLE' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.answer.updateMany({
+        where: { diagnosticId: id, questionId: questions.docs },
+        data: { kind: 'ANSWERED' },
+      }),
+    ).rejects.toThrow(); // ANSWERED en una pregunta que pide certeza, sin ella.
+
+    await server()
+      .post(`${SESSIONS}/current/submission`)
+      .set(as(session))
+      .expect(201);
+    await settled(id);
+    const [calculation] = await calculations(id);
+    expect(
+      (calculation.input as { measurements: unknown[] }).measurements,
+    ).toContainEqual({
+      questionCode: 'docs',
+      dimension: 'DATA',
+      axes: ['MATURITY'],
+      kind: 'CONFIRMED_ABSENCE',
+      certainty: null,
+      selections: [],
+    });
   });
 
   it('con el motor desactivado completa igual, recalcular da 503 y al activarlo se procesa', async () => {

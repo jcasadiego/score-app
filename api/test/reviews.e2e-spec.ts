@@ -77,6 +77,8 @@ describe('Revisión (e2e, base propia)', () => {
     story: string;
     idea: string;
     released: string;
+    docs: string;
+    docsFull: string;
   };
   let leadCount = 0;
   let aiError: Error | null = null;
@@ -134,6 +136,11 @@ describe('Revisión (e2e, base propia)', () => {
       .set(session)
       .send({ text: 'Un disco' })
       .expect(200);
+    await server()
+      .put(`${current}/answers/${questions.docs}`)
+      .set(session)
+      .send({ optionIds: [questions.docsFull], certainty: 'SURE' })
+      .expect(200);
     await server().post(`${current}/submission`).set(session).expect(201);
     return created.id as string;
   }
@@ -174,6 +181,7 @@ describe('Revisión (e2e, base propia)', () => {
       calculation,
       stageAnswer: answerOf(questions.stage),
       storyAnswer: answerOf(questions.story),
+      docsAnswer: answerOf(questions.docs),
     };
   }
 
@@ -302,6 +310,32 @@ describe('Revisión (e2e, base propia)', () => {
       required: true,
       maxLength: 50,
     });
+    // Puntuable con certeza, "No sé" y "No aplica" (PF-106).
+    const docs = await add({
+      code: 'docs',
+      text: '¿Tienen registro de sus obras?',
+      type: 'SINGLE_CHOICE',
+      required: false,
+      dimension: 'DATA',
+      axes: ['MATURITY'],
+      asksCertainty: true,
+      allowsUnknown: true,
+      allowsNotApplicable: true,
+      options: [
+        {
+          value: 'none',
+          text: 'Ninguno',
+          evidence: 'E3',
+          scores: [{ axis: 'MATURITY', points: 1 }],
+        },
+        {
+          value: 'full',
+          text: 'Completo',
+          evidence: 'E4',
+          scores: [{ axis: 'MATURITY', points: 5 }],
+        },
+      ],
+    });
     const option = (value: string) =>
       stage.options.find((o) => o.value === value)!.id;
     questions = {
@@ -309,6 +343,8 @@ describe('Revisión (e2e, base propia)', () => {
       story: story.id,
       idea: option('idea'),
       released: option('released'),
+      docs: docs.id,
+      docsFull: docs.options.find((o) => o.value === 'full')!.id,
     };
     await server()
       .post(`${versions}/${draft.id}/publication`)
@@ -544,6 +580,53 @@ describe('Revisión (e2e, base propia)', () => {
         story: 'Un disco',
       });
       expect(calculation.correctionSequence).toBe(1);
+    });
+
+    it('corrige el estado y la certeza, con las reglas de la pregunta (PF-106)', async () => {
+      const { diagnosticId, reviewId, docsAnswer, stageAnswer } = await ready();
+      await take(reviewId).expect(200);
+      const missing = await correct(
+        reviewId,
+        {
+          answerId: docsAnswer,
+          optionIds: [questions.docsFull],
+          reason: 'Sin certeza',
+        },
+        422,
+      );
+      expect(missing.body.code).toBe('ANSWER_STATE_INVALID');
+      await correct(
+        reviewId,
+        { answerId: stageAnswer, kind: 'NOT_APPLICABLE', reason: 'No aplica' },
+        422,
+      );
+
+      const { body } = await correct(
+        reviewId,
+        {
+          answerId: docsAnswer,
+          kind: 'NOT_APPLICABLE',
+          reason: 'No tiene catálogo propio',
+        },
+        201,
+      );
+      expect(body).toMatchObject({
+        kind: 'NOT_APPLICABLE',
+        certainty: null,
+        options: [],
+        original: { kind: 'ANSWERED', certainty: 'SURE' },
+      });
+
+      engine.received = [];
+      await recalculate(diagnosticId);
+      expect(engine.received.at(-1)?.measurements).toContainEqual(
+        expect.objectContaining({
+          questionCode: 'docs',
+          kind: 'NOT_APPLICABLE',
+          certainty: null,
+          selections: [],
+        }),
+      );
     });
 
     it('428 sin If-Match y 412 con una versión vieja', async () => {

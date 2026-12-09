@@ -1,4 +1,6 @@
 import type {
+  AnswerCertainty,
+  AnswerKind,
   DiagnosticFamily,
   EvidenceLevel,
   ScoringAxis,
@@ -49,12 +51,21 @@ export interface ScoringSelection {
  * Entrada normalizada de una pregunta con dimensión (PF-98): a qué dimensión y
  * ejes suma, y lo que valen las opciones elegidas. Va una por cada pregunta
  * puntuable de la versión, también sin responder (`selections` vacío): el motor
- * la cuenta como omitida, no como cero. Las preguntas informativas no van.
+ * la cuenta como omitida, no como cero. Con "No sé" o "No aplica" tampoco hay
+ * `selections`: lo que vale lo decide el motor por `kind`. Las preguntas
+ * informativas no van.
  */
 export interface ScoringMeasurement {
   questionCode: string;
   dimension: ScoringDimension;
   axes: ScoringAxis[];
+  /**
+   * Cómo se respondió (PF-106); `null` si no hay respuesta (omitida). Ausente
+   * en los cálculos anteriores a PF-106, que eran todos con opciones.
+   */
+  kind?: AnswerKind | null;
+  /** Certeza declarada, solo con opciones y si la pregunta la pide (PF-106). */
+  certainty?: AnswerCertainty | null;
   selections: ScoringSelection[];
 }
 

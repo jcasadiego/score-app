@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import {
+  AnswerKind,
   AuditActorType,
   CrmSyncEventType,
   DiagnosticStatus,
@@ -19,7 +20,11 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { AccessLinksService, ClientSession } from './access-links.service';
-import { AnswerInput, validateAnswer } from './answer-rules';
+import {
+  AnswerInput,
+  answerValidationError,
+  validateAnswer,
+} from './answer-rules';
 import {
   ANSWER_SELECT,
   answerView,
@@ -101,28 +106,38 @@ export class DiagnosticSessionsService {
         question,
         input,
       ))
-        ? { answer: { textValue: null, optionIds: [] } }
+        ? {
+            answer: {
+              textValue: null,
+              optionIds: [],
+              kind: AnswerKind.ANSWERED,
+              certainty: null,
+            },
+          }
         : validateAnswer(question, input);
-      if ('errors' in result) {
-        throw new BadRequestException({
-          message: result.errors.map(({ message }) => message),
-          code: VALIDATION_FAILED_CODE,
-          errors: result.errors,
-        });
-      }
+      if ('errors' in result) throw answerValidationError(result);
 
+      // Las opciones se borran antes: una respuesta que pasa a "No sé" o "No
+      // aplica" no puede quedar con opciones (trigger de la base, PF-106).
+      await tx.answerSelection.deleteMany({
+        where: { answer: { diagnosticId, questionId } },
+      });
+      const fields = {
+        textValue: result.answer.textValue,
+        kind: result.answer.kind,
+        certainty: result.answer.certainty,
+      };
       const { id } = await tx.answer.upsert({
         where: { diagnosticId_questionId: { diagnosticId, questionId } },
         create: {
           diagnosticId,
           questionId,
           questionnaireVersionId: diagnostic.questionnaireVersionId,
-          textValue: result.answer.textValue,
+          ...fields,
         },
-        update: { textValue: result.answer.textValue },
+        update: fields,
         select: { id: true },
       });
-      await tx.answerSelection.deleteMany({ where: { answerId: id } });
       await tx.answerSelection.createMany({
         data: result.answer.optionIds.map((optionId) => ({
           answerId: id,
@@ -314,7 +329,13 @@ export class DiagnosticSessionsService {
     question: { allowsVoice: boolean },
     input: AnswerInput,
   ): Promise<boolean> {
-    if (!question.allowsVoice || input.optionIds !== undefined) return false;
+    if (
+      !question.allowsVoice ||
+      input.optionIds !== undefined ||
+      input.kind !== undefined
+    ) {
+      return false;
+    }
     if ((input.text?.trim() ?? '') !== '') return false;
     const recordings = await tx.answerRecording.count({
       where: { answer: { diagnosticId, questionId } },
@@ -356,6 +377,9 @@ export class DiagnosticSessionsService {
         type: true,
         maxLength: true,
         allowsVoice: true,
+        asksCertainty: true,
+        allowsUnknown: true,
+        allowsNotApplicable: true,
         options: { select: { id: true } },
       },
     });

@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client';
+import type { AnswerCertainty, AnswerKind } from '../../generated/prisma/enums';
 import { AUDIO_CONTENT_TYPES } from './recording-rules';
 import { QUESTION_SELECT } from '../questionnaire/questionnaire-versions.service';
 
@@ -24,6 +25,8 @@ export const RECORDING_SELECT = {
 export const ANSWER_SELECT = {
   questionId: true,
   textValue: true,
+  kind: true,
+  certainty: true,
   updatedAt: true,
   selections: { select: { optionId: true } },
   recording: { select: RECORDING_SELECT },
@@ -52,6 +55,9 @@ export interface RecordingView {
 export interface AnswerView {
   text: string | null;
   optionIds: string[];
+  /** Cómo respondió (PF-106): con opciones o texto, "No sé" o "No aplica". */
+  kind: AnswerKind;
+  certainty: AnswerCertainty | null;
   /** Grabación de voz de la respuesta (PF-86), o `null`. */
   recording: RecordingView | null;
   updatedAt: Date;
@@ -75,6 +81,8 @@ export function answerView(answer: StoredAnswer): AnswerView {
   return {
     text: answer.textValue,
     optionIds: answer.selections.map(({ optionId }) => optionId),
+    kind: answer.kind,
+    certainty: answer.certainty,
     recording: answer.recording ? recordingView(answer.recording) : null,
     updatedAt: answer.updatedAt,
   };

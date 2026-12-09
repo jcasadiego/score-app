@@ -59,6 +59,11 @@ export const QUESTION_SELECT = {
   required: true,
   maxLength: true,
   allowsVoice: true,
+  // Qué ofrece la pregunta (PF-106): la app las necesita para mostrar el
+  // selector de certeza y los botones. No dicen cuánto vale cada caso.
+  asksCertainty: true,
+  allowsUnknown: true,
+  allowsNotApplicable: true,
   position: true,
   options: {
     select: { id: true, text: true, value: true, position: true },
@@ -150,6 +155,9 @@ interface QuestionWrite {
   allowsVoice: boolean;
   dimension: QuestionDto['dimension'];
   axes: ScoringAxis[];
+  asksCertainty: boolean;
+  allowsUnknown: boolean;
+  allowsNotApplicable: boolean;
   options: {
     text: string;
     value: string;
@@ -169,6 +177,9 @@ function fromDto(dto: QuestionDto): QuestionWrite {
     allowsVoice: dto.allowsVoice ?? false,
     dimension: dto.dimension ?? null,
     axes: dto.dimension ? (dto.axes ?? []) : [],
+    asksCertainty: dto.asksCertainty ?? false,
+    allowsUnknown: dto.allowsUnknown ?? false,
+    allowsNotApplicable: dto.allowsNotApplicable ?? false,
     options: dto.options.map((option) => ({
       text: option.text,
       value: option.value,
@@ -189,6 +200,9 @@ function fromQuestion(question: QuestionnaireQuestion): QuestionWrite {
     allowsVoice: question.allowsVoice,
     dimension: question.dimension,
     axes: question.axes,
+    asksCertainty: question.asksCertainty,
+    allowsUnknown: question.allowsUnknown,
+    allowsNotApplicable: question.allowsNotApplicable,
     options: question.options.map(({ text, value, evidence, scores }) => ({
       text,
       value,
@@ -209,6 +223,9 @@ function questionFields(question: QuestionWrite) {
     maxLength: question.maxLength,
     allowsVoice: question.allowsVoice,
     dimension: question.dimension ?? null,
+    asksCertainty: question.asksCertainty,
+    allowsUnknown: question.allowsUnknown,
+    allowsNotApplicable: question.allowsNotApplicable,
   };
 }
 

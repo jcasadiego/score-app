@@ -27,6 +27,9 @@ export interface QuestionShape {
   allowsVoice?: boolean;
   dimension?: ScoringDimension | null;
   axes?: ScoringAxis[];
+  asksCertainty?: boolean;
+  allowsUnknown?: boolean;
+  allowsNotApplicable?: boolean;
   options: OptionShape[];
 }
 
@@ -99,7 +102,8 @@ export function questionIssues(
 
 /**
  * Coherencia del puntaje de una pregunta (PF-98), que se exige ya al guardar:
- * una pregunta informativa o de texto libre no tiene ejes, puntos ni evidencia,
+ * una pregunta informativa o de texto libre no tiene ejes, puntos, evidencia
+ * ni las banderas de certeza, "No sé" y "No aplica" (PF-106),
  * y los puntos de una opción son de los ejes de su pregunta. Que esté completo
  * (todos los puntos y la evidencia) se exige recién al publicar.
  */
@@ -112,9 +116,14 @@ function scoringShapeIssues(
   const hasOptionScoring = question.options.some(
     (option) => option.evidence != null || (option.scores?.length ?? 0) > 0,
   );
+  // PF-106: certeza, "No sé" y "No aplica" son parte del puntaje.
+  const hasAnswerStates =
+    question.asksCertainty === true ||
+    question.allowsUnknown === true ||
+    question.allowsNotApplicable === true;
 
   if (question.type === QuestionType.FREE_TEXT) {
-    if (question.dimension != null || axes.length > 0) {
+    if (question.dimension != null || axes.length > 0 || hasAnswerStates) {
       issues.push({
         field: at('dimension'),
         code: 'SCORING_NOT_ALLOWED',
@@ -125,11 +134,11 @@ function scoringShapeIssues(
   }
 
   if (question.dimension == null) {
-    if (axes.length > 0 || hasOptionScoring) {
+    if (axes.length > 0 || hasOptionScoring || hasAnswerStates) {
       issues.push({
         field: at('dimension'),
         code: 'SCORING_WITHOUT_DIMENSION',
-        message: `La pregunta ${question.code} es informativa: no lleva ejes, puntos ni evidencia.`,
+        message: `La pregunta ${question.code} es informativa: no lleva ejes, puntos, evidencia, certeza, "No sé" ni "No aplica".`,
       });
     }
     return issues;

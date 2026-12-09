@@ -395,6 +395,15 @@ model Question {
   /// queda en el caso pero no entra al cálculo. Nunca en `FREE_TEXT` (CHECK).
   /// Metodología confidencial: no sale hacia `apps/diagnostico`.
   dimension              ScoringDimension?
+  /// Pide al cliente su certeza al elegir una opción (PF-106). Las tres
+  /// banderas solo existen en preguntas con dimensión (CHECK) y quedan fijas al
+  /// publicar. No son metodología: `apps/diagnostico` las necesita para
+  /// mostrar el selector y los botones.
+  asksCertainty          Boolean              @default(false) @map("asks_certainty")
+  /// Permite responder "No sé" (con su aclaración) (PF-106).
+  allowsUnknown          Boolean              @default(false) @map("allows_unknown")
+  /// Permite responder "No aplica" (PF-106).
+  allowsNotApplicable    Boolean              @default(false) @map("allows_not_applicable")
 
   options       AnswerOption[]
   axes          QuestionAxis[]
@@ -461,6 +470,31 @@ model AnswerOptionScore {
   @@index([answerOptionId, questionId])
   @@index([questionId, axis])
   @@map("answer_option_scores")
+}
+
+/// Cómo se respondió una pregunta (PF-106), como en la entrevista de referencia
+/// del cliente. Solo `ANSWERED` lleva opciones o texto; los demás solo existen
+/// si la pregunta los permite (trigger). Lo que vale cada uno vive en el motor.
+enum AnswerKind {
+  /// Eligió opciones o escribió texto.
+  ANSWERED
+  /// "No sé": no tiene el dato.
+  UNKNOWN_FACT
+  /// "No sé": confirma que ese control no existe.
+  CONFIRMED_ABSENCE
+  /// "No aplica" a su caso.
+  NOT_APPLICABLE
+
+  @@map("answer_kind")
+}
+
+/// Certeza declarada al elegir una opción (PF-106). Solo con `ANSWERED` y en
+/// preguntas que la piden, y ahí obligatoria (trigger).
+enum AnswerCertainty {
+  SURE
+  APPROXIMATE
+
+  @@map("answer_certainty")
 }
 
 /// Estado guardado del diagnóstico. "Abandonado" no se guarda: es cualquier
@@ -576,16 +610,19 @@ model AccessLink {
 /// pregunta sea de la versión del diagnóstico. Texto libre en `textValue`; las
 /// opciones elegidas, en `AnswerSelection`.
 model Answer {
-  id                     String     @id @default(cuid())
-  diagnosticId           String     @map("diagnostic_id")
-  questionnaireVersionId String     @map("questionnaire_version_id")
-  questionId             String     @map("question_id")
-  diagnostic             Diagnostic @relation(fields: [diagnosticId, questionnaireVersionId], references: [id, questionnaireVersionId], onDelete: Restrict)
-  question               Question   @relation(fields: [questionId, questionnaireVersionId], references: [id, questionnaireVersionId], onDelete: Restrict)
+  id                     String           @id @default(cuid())
+  diagnosticId           String           @map("diagnostic_id")
+  questionnaireVersionId String           @map("questionnaire_version_id")
+  questionId             String           @map("question_id")
+  diagnostic             Diagnostic       @relation(fields: [diagnosticId, questionnaireVersionId], references: [id, questionnaireVersionId], onDelete: Restrict)
+  question               Question         @relation(fields: [questionId, questionnaireVersionId], references: [id, questionnaireVersionId], onDelete: Restrict)
   /// Tope absoluto de la base; el de cada pregunta lo valida la API.
-  textValue              String?    @map("text_value") @db.VarChar(5000)
-  createdAt              DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt              DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  textValue              String?          @map("text_value") @db.VarChar(5000)
+  /// PF-106. Sin opciones ni texto salvo `ANSWERED` (trigger).
+  kind                   AnswerKind       @default(ANSWERED)
+  certainty              AnswerCertainty?
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   selections  AnswerSelection[]
   corrections AnswerCorrection[]
@@ -959,21 +996,24 @@ model Review {
 /// original. Mismo formato que `Answer`: texto en `textValue`, opciones en
 /// `AnswerCorrectionSelection`.
 model AnswerCorrection {
-  id            String   @id @default(cuid())
-  reviewId      String   @map("review_id")
-  review        Review   @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  id            String           @id @default(cuid())
+  reviewId      String           @map("review_id")
+  review        Review           @relation(fields: [reviewId], references: [id], onDelete: Restrict)
   /// Orden dentro de la revisión (1, 2, 3...), asignado con la revisión
   /// bloqueada: no depende de relojes.
   sequence      Int
-  answerId      String   @map("answer_id")
-  questionId    String   @map("question_id")
+  answerId      String           @map("answer_id")
+  questionId    String           @map("question_id")
   /// La FK compuesta garantiza que `questionId` sea el de la respuesta.
-  answer        Answer   @relation(fields: [answerId, questionId], references: [id, questionId], onDelete: Restrict)
-  textValue     String?  @map("text_value") @db.VarChar(5000)
-  reason        String   @db.VarChar(500)
-  correctedById String   @map("corrected_by_id")
-  correctedBy   User     @relation(fields: [correctedById], references: [id], onDelete: Restrict)
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  answer        Answer           @relation(fields: [answerId, questionId], references: [id, questionId], onDelete: Restrict)
+  textValue     String?          @map("text_value") @db.VarChar(5000)
+  /// Estado y certeza corregidos (PF-106), con las mismas reglas que la respuesta.
+  kind          AnswerKind       @default(ANSWERED)
+  certainty     AnswerCertainty?
+  reason        String           @db.VarChar(500)
+  correctedById String           @map("corrected_by_id")
+  correctedBy   User             @relation(fields: [correctedById], references: [id], onDelete: Restrict)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   selections AnswerCorrectionSelection[]
 

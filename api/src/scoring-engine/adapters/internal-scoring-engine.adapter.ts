@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  DiagnosticFamily,
-  EvidenceLevel,
-  ScoringAxis,
-  ScoringDimension,
-  ScoringProfile,
+import {
+  AnswerKind,
+  type DiagnosticFamily,
+  type EvidenceLevel,
+  type ScoringAxis,
+  type ScoringDimension,
+  type ScoringProfile,
 } from '../../../generated/prisma/enums';
 import {
   AXES,
@@ -21,8 +22,12 @@ import {
   evaluate,
 } from '../internal/internal-engine';
 import {
+  CERTAINTY_EVIDENCE_CAP,
+  CONFIRMED_ABSENCE_EVIDENCE,
+  CONFIRMED_ABSENCE_POINTS,
   METHODOLOGY_STATUS,
   METHODOLOGY_VERSION,
+  UNKNOWN_FACT_EVIDENCE,
 } from '../internal/methodology';
 import { RULE_CATALOG } from '../internal/rule-catalog';
 import {
@@ -44,14 +49,46 @@ function profileOf(family: DiagnosticFamily): ScoringProfile {
 }
 
 /**
- * De las opciones elegidas a lo que usa el motor. Con varias opciones
- * (selección múltiple), el promedio de sus puntos por eje y la evidencia más
- * débil: la referencia no define el caso y se elige lo conservador. Sin
- * opciones, la pregunta queda omitida (no vale cero).
+ * De la respuesta a lo que usa el motor (PF-98, PF-106):
+ * - "No aplica": no puntúa ni cuenta en la cobertura.
+ * - "No sé" por desconocimiento: sin puntos y evidencia E1; sigue aplicable,
+ *   así que baja la cobertura.
+ * - "No sé" por ausencia confirmada: 1,00 en cada eje de la pregunta, con E3.
+ * - Con opciones: con varias (selección múltiple), el promedio de sus puntos
+ *   por eje y la evidencia más débil (la referencia no define el caso y se
+ *   elige lo conservador), con el tope de la certeza declarada.
+ * - Sin respuesta: omitida (no vale cero).
  */
 export function toEngineMeasurement(
   measurement: ScoringMeasurement,
 ): EngineMeasurement {
+  const base = {
+    questionCode: measurement.questionCode,
+    dimension: measurement.dimension,
+    axes: measurement.axes,
+  };
+  switch (measurement.kind) {
+    case AnswerKind.NOT_APPLICABLE:
+      return { ...base, points: {}, evidence: null, applicable: false };
+    case AnswerKind.UNKNOWN_FACT:
+      return { ...base, points: {}, evidence: UNKNOWN_FACT_EVIDENCE };
+    case AnswerKind.CONFIRMED_ABSENCE:
+      return {
+        ...base,
+        points: Object.fromEntries(
+          measurement.axes.map((axis) => [axis, CONFIRMED_ABSENCE_POINTS]),
+        ),
+        evidence: CONFIRMED_ABSENCE_EVIDENCE,
+      };
+    default:
+      return { ...base, ...fromSelections(measurement) };
+  }
+}
+
+/** Puntos y evidencia de las opciones elegidas, con el tope de la certeza. */
+function fromSelections(
+  measurement: ScoringMeasurement,
+): Pick<EngineMeasurement, 'points' | 'evidence'> {
   const points: Partial<Record<ScoringAxis, number>> = {};
   for (const axis of measurement.axes) {
     const values = measurement.selections
@@ -65,13 +102,13 @@ export function toEngineMeasurement(
     .map((s) => s.evidence)
     .filter((e): e is EvidenceLevel => e !== null)
     .map((e) => EVIDENCE_LEVELS.indexOf(e));
-  return {
-    questionCode: measurement.questionCode,
-    dimension: measurement.dimension,
-    axes: measurement.axes,
-    points,
-    evidence: levels.length > 0 ? EVIDENCE_LEVELS[Math.min(...levels)] : null,
-  };
+  if (levels.length === 0) return { points, evidence: null };
+  if (measurement.certainty) {
+    levels.push(
+      EVIDENCE_LEVELS.indexOf(CERTAINTY_EVIDENCE_CAP[measurement.certainty]),
+    );
+  }
+  return { points, evidence: EVIDENCE_LEVELS[Math.min(...levels)] };
 }
 
 function weightsFor(

@@ -1,19 +1,47 @@
-import { QuestionType } from '../../generated/prisma/enums';
+import {
+  AnswerCertainty,
+  AnswerKind,
+  QuestionType,
+} from '../../generated/prisma/enums';
 import { validateAnswer } from './answer-rules';
 
+const noStates = {
+  asksCertainty: false,
+  allowsUnknown: false,
+  allowsNotApplicable: false,
+};
 const options = [{ id: 'o1' }, { id: 'o2' }, { id: 'o3' }];
-const single = { type: QuestionType.SINGLE_CHOICE, maxLength: null, options };
+const single = {
+  type: QuestionType.SINGLE_CHOICE,
+  maxLength: null,
+  options,
+  ...noStates,
+};
 const multiple = {
   type: QuestionType.MULTIPLE_CHOICE,
   maxLength: null,
   options,
+  ...noStates,
 };
-const freeText = { type: QuestionType.FREE_TEXT, maxLength: 10, options: [] };
+const freeText = {
+  type: QuestionType.FREE_TEXT,
+  maxLength: 10,
+  options: [],
+  ...noStates,
+};
+/** Pregunta puntuable con certeza, "No sé" y "No aplica" (PF-106). */
+const withStates = {
+  ...single,
+  asksCertainty: true,
+  allowsUnknown: true,
+  allowsNotApplicable: true,
+};
+const plain = { kind: AnswerKind.ANSWERED, certainty: null };
 
 describe('validateAnswer', () => {
   it('guarda el texto libre recortado', () => {
     expect(validateAnswer(freeText, { text: '  hola  ' })).toEqual({
-      answer: { textValue: 'hola', optionIds: [] },
+      answer: { textValue: 'hola', optionIds: [], ...plain },
     });
   });
 
@@ -32,7 +60,7 @@ describe('validateAnswer', () => {
 
   it('la selección única acepta una sola opción', () => {
     expect(validateAnswer(single, { optionIds: ['o1'] })).toEqual({
-      answer: { textValue: null, optionIds: ['o1'] },
+      answer: { textValue: null, optionIds: ['o1'], ...plain },
     });
     expect(validateAnswer(single, { optionIds: ['o1', 'o2'] })).toHaveProperty(
       'errors',
@@ -41,7 +69,7 @@ describe('validateAnswer', () => {
 
   it('la selección múltiple acepta varias, sin repetir', () => {
     expect(validateAnswer(multiple, { optionIds: ['o1', 'o3', 'o1'] })).toEqual(
-      { answer: { textValue: null, optionIds: ['o1', 'o3'] } },
+      { answer: { textValue: null, optionIds: ['o1', 'o3'], ...plain } },
     );
   });
 
@@ -53,5 +81,88 @@ describe('validateAnswer', () => {
       'errors',
     );
     expect(validateAnswer(single, { text: 'x' })).toHaveProperty('errors');
+  });
+
+  describe('estado y certeza (PF-106)', () => {
+    it('guarda la certeza de una opción elegida', () => {
+      expect(
+        validateAnswer(withStates, {
+          optionIds: ['o1'],
+          certainty: AnswerCertainty.APPROXIMATE,
+        }),
+      ).toEqual({
+        answer: {
+          textValue: null,
+          optionIds: ['o1'],
+          kind: AnswerKind.ANSWERED,
+          certainty: AnswerCertainty.APPROXIMATE,
+        },
+      });
+    });
+
+    it('exige la certeza si la pregunta la pide (422)', () => {
+      expect(validateAnswer(withStates, { optionIds: ['o1'] })).toMatchObject({
+        status: 422,
+        errors: [{ field: 'certainty', code: 'CERTAINTY_REQUIRED' }],
+      });
+    });
+
+    it('rechaza certeza, "No sé" y "No aplica" donde la pregunta no los ofrece', () => {
+      expect(
+        validateAnswer(single, {
+          optionIds: ['o1'],
+          certainty: AnswerCertainty.SURE,
+        }),
+      ).toMatchObject({
+        status: 422,
+        errors: [{ code: 'CERTAINTY_NOT_ALLOWED' }],
+      });
+      expect(
+        validateAnswer(single, { kind: AnswerKind.UNKNOWN_FACT }),
+      ).toMatchObject({
+        status: 422,
+        errors: [{ code: 'UNKNOWN_NOT_ALLOWED' }],
+      });
+      expect(
+        validateAnswer(single, { kind: AnswerKind.CONFIRMED_ABSENCE }),
+      ).toMatchObject({
+        status: 422,
+        errors: [{ code: 'UNKNOWN_NOT_ALLOWED' }],
+      });
+      expect(
+        validateAnswer(single, { kind: AnswerKind.NOT_APPLICABLE }),
+      ).toMatchObject({
+        status: 422,
+        errors: [{ code: 'NOT_APPLICABLE_NOT_ALLOWED' }],
+      });
+    });
+
+    it.each([
+      AnswerKind.UNKNOWN_FACT,
+      AnswerKind.CONFIRMED_ABSENCE,
+      AnswerKind.NOT_APPLICABLE,
+    ])('%s se guarda sin opciones, texto ni certeza', (kind) => {
+      expect(validateAnswer(withStates, { kind })).toEqual({
+        answer: { textValue: null, optionIds: [], kind, certainty: null },
+      });
+    });
+
+    it('"No sé" o "No aplica" no llevan opciones (400) ni certeza (422)', () => {
+      expect(
+        validateAnswer(withStates, {
+          kind: AnswerKind.UNKNOWN_FACT,
+          optionIds: ['o1'],
+        }),
+      ).toMatchObject({ status: 400 });
+      expect(
+        validateAnswer(withStates, {
+          kind: AnswerKind.NOT_APPLICABLE,
+          certainty: AnswerCertainty.SURE,
+        }),
+      ).toMatchObject({
+        status: 422,
+        errors: [{ code: 'CERTAINTY_NOT_ALLOWED' }],
+      });
+    });
   });
 });

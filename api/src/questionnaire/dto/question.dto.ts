@@ -150,6 +150,24 @@ export class QuestionDto {
   @IsEnum(ScoringDimension)
   dimension?: ScoringDimension | null;
 
+  /**
+   * Pide la certeza del cliente ("seguro" o "aproximado") al elegir una opción
+   * (PF-106). Solo con dimensión; por defecto no.
+   */
+  @IsOptional()
+  @IsBoolean()
+  asksCertainty?: boolean;
+
+  /** Permite responder "No sé" (PF-106). Solo con dimensión; por defecto no. */
+  @IsOptional()
+  @IsBoolean()
+  allowsUnknown?: boolean;
+
+  /** Permite responder "No aplica" (PF-106). Solo con dimensión; por defecto no. */
+  @IsOptional()
+  @IsBoolean()
+  allowsNotApplicable?: boolean;
+
   /** Ejes a los que suma (Madurez, Potencial o los dos). Solo con dimensión. */
   @ApiPropertyOptional({
     enum: ScoringAxis,

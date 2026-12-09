@@ -161,6 +161,38 @@ describe('puntaje de una pregunta (PF-98)', () => {
     ).toEqual([]);
   });
 
+  it('certeza, "No sé" y "No aplica" solo en una pregunta puntuable (PF-106)', () => {
+    const states = {
+      asksCertainty: true,
+      allowsUnknown: true,
+      allowsNotApplicable: true,
+    };
+    expect(questionIssues(scored(states))).toEqual([]);
+    for (const flag of Object.keys(states)) {
+      expect(
+        codes(
+          questionIssues(
+            scored(
+              { dimension: null, axes: [], [flag]: true },
+              { scores: [], evidence: null },
+            ),
+          ),
+        ),
+      ).toEqual(['SCORING_WITHOUT_DIMENSION']);
+    }
+    expect(
+      codes(
+        questionIssues({
+          code: 'q',
+          type: QuestionType.FREE_TEXT,
+          maxLength: 100,
+          allowsUnknown: true,
+          options: [],
+        }),
+      ),
+    ).toEqual(['SCORING_NOT_ALLOWED']);
+  });
+
   it('los puntos son de los ejes de la pregunta, sin repetir', () => {
     expect(
       codes(

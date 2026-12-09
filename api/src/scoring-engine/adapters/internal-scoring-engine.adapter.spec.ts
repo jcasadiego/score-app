@@ -15,7 +15,7 @@ function measurement(
   questionCode: string,
   dimension: ScoringMeasurement['dimension'],
   points: number | null,
-  evidence: 'E1' | 'E3' | 'E5' = 'E3',
+  evidence: 'E1' | 'E3' | 'E4' | 'E5' = 'E3',
 ): ScoringMeasurement {
   return {
     questionCode,
@@ -114,6 +114,40 @@ describe('InternalScoringEngineAdapter', () => {
     ).rejects.toEqual(new ScoringInputError('noMeasurements'));
   });
 
+  it('"No aplica" sale de la cobertura y "No sé" factual la baja (PF-106)', async () => {
+    const withLegal = (kind: ScoringMeasurement['kind']): ScoringInput => ({
+      ...PROJECT_INPUT,
+      measurements: PROJECT_INPUT.measurements!.map((m) =>
+        m.questionCode === 'leg_f01_01' ? { ...m, kind } : m,
+      ),
+    });
+    const coverage = async (kind: ScoringMeasurement['kind']) =>
+      (
+        (await adapter.evaluate(withLegal(kind))).result.coverage as {
+          maturity: { answered: number; applicable: number };
+        }
+      ).maturity;
+
+    // Omitida (sin respuesta): cuenta como aplicable sin responder.
+    expect(await coverage(null)).toMatchObject({ answered: 3, applicable: 4 });
+    expect(await coverage('NOT_APPLICABLE')).toMatchObject({
+      answered: 3,
+      applicable: 3,
+    });
+    expect(await coverage('UNKNOWN_FACT')).toMatchObject({
+      answered: 3,
+      applicable: 4,
+    });
+    // Ausencia confirmada: responde con 1,00.
+    const absent = await adapter.evaluate(withLegal('CONFIRMED_ABSENCE'));
+    expect(absent.result.coverage).toMatchObject({
+      maturity: { answered: 4, applicable: 4 },
+    });
+    expect(absent.result.dimensions).toMatchObject({
+      LEGAL: { maturity: 1 },
+    });
+  });
+
   it('sin versión activa o con pesos inválidos, falla', async () => {
     getActive.mockResolvedValue(null);
     await expect(adapter.evaluate(PROJECT_INPUT)).rejects.toThrow(Error);
@@ -142,5 +176,67 @@ describe('toEngineMeasurement', () => {
         ],
       }),
     ).toMatchObject({ points: { MATURITY: 3, POTENTIAL: 5 }, evidence: 'E2' });
+  });
+
+  describe('estado y certeza (PF-106)', () => {
+    const answered = (
+      evidence: 'E2' | 'E4' | 'E5',
+      certainty: ScoringMeasurement['certainty'],
+    ): ScoringMeasurement => ({
+      questionCode: 'a',
+      dimension: 'DATA',
+      axes: ['MATURITY'],
+      kind: 'ANSWERED',
+      certainty,
+      selections: [{ value: 'x', evidence, points: { MATURITY: 4 } }],
+    });
+
+    it('"aproximado" sobre una opción E4 calcula con E2', () => {
+      expect(toEngineMeasurement(answered('E4', 'APPROXIMATE'))).toEqual(
+        expect.objectContaining({ points: { MATURITY: 4 }, evidence: 'E2' }),
+      );
+    });
+
+    it('"seguro" topa en E3 y nunca sube una evidencia menor', () => {
+      expect(toEngineMeasurement(answered('E5', 'SURE')).evidence).toBe('E3');
+      expect(toEngineMeasurement(answered('E2', 'SURE')).evidence).toBe('E2');
+    });
+
+    it('sin certeza (la pregunta no la pide) queda la evidencia de la opción', () => {
+      expect(toEngineMeasurement(answered('E4', null)).evidence).toBe('E4');
+    });
+
+    it('"No sé" factual: sin puntos, E1 y aplicable', () => {
+      const result = toEngineMeasurement({
+        ...measurement('a', 'DATA', null),
+        kind: 'UNKNOWN_FACT',
+      });
+      expect(result).toMatchObject({ points: {}, evidence: 'E1' });
+      expect(result.applicable).not.toBe(false);
+    });
+
+    it('ausencia confirmada: 1,00 en cada eje de la pregunta con E3', () => {
+      expect(
+        toEngineMeasurement({
+          questionCode: 'a',
+          dimension: 'DATA',
+          axes: ['MATURITY', 'POTENTIAL'],
+          kind: 'CONFIRMED_ABSENCE',
+          selections: [],
+        }),
+      ).toMatchObject({
+        points: { MATURITY: 1, POTENTIAL: 1 },
+        evidence: 'E3',
+      });
+    });
+
+    it('"No aplica": sin puntos ni evidencia y fuera de la cobertura', () => {
+      expect(
+        toEngineMeasurement({
+          ...measurement('a', 'DATA', null),
+          kind: 'NOT_APPLICABLE',
+        }),
+      ).toMatchObject({ points: {}, evidence: null, applicable: false });
+    });
   });
 });

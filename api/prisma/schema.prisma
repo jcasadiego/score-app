@@ -216,6 +216,7 @@ model User {
   reportDeliveries               ReportDelivery[]
   registeredPayments             Payment[]               @relation("PaymentRegisteredBy")
   confirmedPayments              Payment[]               @relation("PaymentConfirmedBy")
+  requestedMarketData            MarketDataRequest[]
   voidedPayments                 Payment[]               @relation("PaymentVoidedBy")
 
   @@map("users")
@@ -611,11 +612,14 @@ model Diagnostic {
   createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  accessLinks   AccessLink[]
-  answers       Answer[]
-  externalLinks ExternalLink[]
-  calculations  Calculation[]
-  review        Review?
+  accessLinks        AccessLink[]
+  answers            Answer[]
+  externalLinks      ExternalLink[]
+  calculations       Calculation[]
+  review             Review?
+  /// Datos de mercado de contraste (PF-114): solo los ve el panel.
+  marketDataRequests MarketDataRequest[]
+  marketDataSnapshot MarketDataSnapshot?
 
   /// Para la FK compuesta de las respuestas.
   @@unique([id, questionnaireVersionId])
@@ -1507,4 +1511,177 @@ model CrmSyncEvent {
   @@index([leadId, createdAt])
   @@index([status, nextAttemptAt])
   @@map("crm_sync_events")
+}
+
+/// Proveedor de datos de mercado (PF-114). `FAKE` devuelve datos ficticios y
+/// nunca corre con `APP_ENV=production`; Chartmetric llega con PF-115.
+enum MarketDataProvider {
+  FAKE
+
+  @@map("market_data_provider")
+}
+
+enum MarketDataRequestStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+
+  @@map("market_data_request_status")
+}
+
+/// Por qué falló una consulta. Nunca se guarda la respuesta del proveedor.
+enum MarketDataErrorCode {
+  /// El proveedor respondió con un error.
+  PROVIDER_ERROR
+  /// El proveedor no respondió o no está disponible.
+  UNAVAILABLE
+  TIMEOUT
+  /// El proceso se cortó a mitad de la consulta y otra la dio por perdida.
+  ABANDONED
+  /// El proveedor devolvió datos que no se pudieron guardar.
+  INVALID_DATA
+
+  @@map("market_data_error_code")
+}
+
+/// Plataforma y tipo de entidad del identificador consultado.
+enum MarketEntityKind {
+  SPOTIFY_ARTIST
+  SPOTIFY_TRACK
+  SPOTIFY_ALBUM
+  YOUTUBE_CHANNEL
+  YOUTUBE_HANDLE
+  YOUTUBE_VIDEO
+
+  @@map("market_entity_kind")
+}
+
+/// Indicador con un valor actual y, si el proveedor lo da, su evolución.
+enum MarketMetricCode {
+  SPOTIFY_MONTHLY_LISTENERS
+  SPOTIFY_FOLLOWERS
+  YOUTUBE_SUBSCRIBERS
+  /// Reproducciones acumuladas del activo o catálogo (F03).
+  CATALOG_STREAMS
+
+  @@map("market_metric_code")
+}
+
+/// Listas ordenadas: canciones, playlists, charts, territorios, vínculos.
+enum MarketRankingKind {
+  TOP_TRACK
+  PLAYLIST
+  CHART
+  COUNTRY
+  CITY
+  /// Artistas vinculados (F02) o del cartel (F04).
+  LINKED_ARTIST
+  RELEASE
+  /// Desempeño por grabación (F03).
+  RECORDING
+
+  @@map("market_ranking_kind")
+}
+
+/// Cada consulta al proveedor desde el panel (PF-114): limita la frecuencia,
+/// impide dos a la vez (índice único parcial sobre `RUNNING`) y deja el consumo
+/// por caso. De solo inserción salvo el cierre de la propia consulta.
+model MarketDataRequest {
+  id            String                  @id @default(cuid())
+  diagnosticId  String                  @map("diagnostic_id")
+  diagnostic    Diagnostic              @relation(fields: [diagnosticId], references: [id], onDelete: Restrict)
+  requestedById String                  @map("requested_by_id")
+  requestedBy   User                    @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  provider      MarketDataProvider
+  status        MarketDataRequestStatus @default(RUNNING)
+  errorCode     MarketDataErrorCode?    @map("error_code")
+  startedAt     DateTime                @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt    DateTime?               @map("finished_at") @db.Timestamptz(3)
+
+  snapshot MarketDataSnapshot?
+
+  @@index([diagnosticId, startedAt])
+  @@index([requestedById])
+  @@map("market_data_requests")
+}
+
+/// La instantánea vigente de un diagnóstico: una sola, que cada consulta exitosa
+/// reemplaza. Se congela con la revisión aprobada (fecha de corte del caso).
+/// Datos públicos del artista, pero ligados a un cliente: mismo plazo que el
+/// diagnóstico. Nunca llega al motor, a las alertas ni a la IA del informe.
+model MarketDataSnapshot {
+  id           String             @id @default(cuid())
+  diagnosticId String             @unique @map("diagnostic_id")
+  diagnostic   Diagnostic         @relation(fields: [diagnosticId], references: [id], onDelete: Restrict)
+  /// La consulta que la produjo.
+  requestId    String             @unique @map("request_id")
+  request      MarketDataRequest  @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  provider     MarketDataProvider
+  /// `true` si los datos son ficticios: el panel los marca como tales.
+  simulated    Boolean
+  /// Fecha de consulta al proveedor (la de corte de estos datos).
+  fetchedAt    DateTime           @map("fetched_at") @db.Timestamptz(3)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  identifiers MarketDataIdentifier[]
+  metrics     MarketMetric[]
+  rankings    MarketRankingEntry[]
+
+  @@map("market_data_snapshots")
+}
+
+/// Identificador consultado, extraído de un enlace validado del diagnóstico.
+/// Nunca una URL: el proveedor solo recibe estos ids (OWASP API7).
+model MarketDataIdentifier {
+  id         String             @id @default(cuid())
+  snapshotId String             @map("snapshot_id")
+  snapshot   MarketDataSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+  kind       MarketEntityKind
+  externalId String             @map("external_id") @db.VarChar(100)
+
+  @@unique([snapshotId, kind, externalId])
+  @@map("market_data_identifiers")
+}
+
+model MarketMetric {
+  id         String             @id @default(cuid())
+  snapshotId String             @map("snapshot_id")
+  snapshot   MarketDataSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+  code       MarketMetricCode
+  value      BigInt
+
+  points MarketMetricPoint[]
+
+  @@unique([snapshotId, code])
+  @@map("market_metrics")
+}
+
+/// Evolución de un indicador según el proveedor: un valor por fecha.
+model MarketMetricPoint {
+  id         String       @id @default(cuid())
+  metricId   String       @map("metric_id")
+  metric     MarketMetric @relation(fields: [metricId], references: [id], onDelete: Restrict)
+  observedAt DateTime     @map("observed_at") @db.Timestamptz(3)
+  value      BigInt
+
+  @@unique([metricId, observedAt])
+  @@map("market_metric_points")
+}
+
+/// Un puesto de una lista. `value` es la cifra que acompaña al puesto
+/// (oyentes, reproducciones, seguidores de la playlist), si la hay.
+model MarketRankingEntry {
+  id          String             @id @default(cuid())
+  snapshotId  String             @map("snapshot_id")
+  snapshot    MarketDataSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+  kind        MarketRankingKind
+  position    Int
+  name        String             @db.VarChar(200)
+  /// ISO 3166-1 alfa-2, en territorios y ciudades.
+  countryCode String?            @map("country_code") @db.Char(2)
+  value       BigInt?
+
+  @@unique([snapshotId, kind, position])
+  @@map("market_ranking_entries")
 }

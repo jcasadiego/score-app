@@ -106,9 +106,13 @@ describe('Cifrado del secreto MFA', () => {
       expect(() =>
         decryptMfaSecret([version, keyId, iv, shortTag, data].join('.'), 'u1'),
       ).toThrow();
+      // Se invierte un bit del primer byte: reemplazar el final por "AA"
+      // no altera nada cuando el dato ya terminaba así (prueba intermitente).
+      const tampered = Buffer.from(data, 'base64url');
+      tampered[0] ^= 0x01;
       expect(() =>
         decryptMfaSecret(
-          [version, keyId, iv, tag, `${data.slice(0, -2)}AA`].join('.'),
+          [version, keyId, iv, tag, tampered.toString('base64url')].join('.'),
           'u1',
         ),
       ).toThrow();

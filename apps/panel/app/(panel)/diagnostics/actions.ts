@@ -14,6 +14,7 @@ import {
   type RecordingPlayback,
 } from "@/lib/api/diagnostics";
 import { getLead, listLeads } from "@/lib/api/leads";
+import { refreshMarketData } from "@/lib/api/market-data";
 import {
   listCalculations,
   requestCalculation,
@@ -402,6 +403,39 @@ export async function retryTranscriptionAction(
         error instanceof ApiError
           ? error.message
           : "No pudimos reintentar la transcripción. Intenta de nuevo.",
+    };
+  }
+}
+
+/**
+ * Consulta al proveedor de datos de mercado y reemplaza la instantánea
+ * (Revisor y Aprobador, lo valida la API). Los datos vuelven en el RSC.
+ */
+export async function refreshMarketDataAction(
+  diagnosticId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const token = await sessionToken();
+    if (!isId(diagnosticId)) {
+      throw new ApiError(400, "Ese diagnóstico no es válido.");
+    }
+    await refreshMarketData(token, diagnosticId);
+    revalidatePath(`/diagnostics/${diagnosticId}`);
+    revalidatePath("/reviews", "layout");
+    return { ok: true };
+  } catch (error) {
+    await redirectIfSessionExpired(error);
+    // El estado cambió (otra consulta, la revisión se aprobó): se refresca.
+    if (error instanceof ApiError && [409, 429].includes(error.status)) {
+      revalidatePath(`/diagnostics/${diagnosticId}`);
+      revalidatePath("/reviews", "layout");
+    }
+    return {
+      ok: false,
+      error:
+        error instanceof ApiError
+          ? error.message
+          : "No pudimos consultar los datos de mercado. Intenta de nuevo.",
     };
   }
 }

@@ -35,6 +35,10 @@ import {
 } from "./calculation-section";
 import { FlagsSection, questionAnchor, type FlagsData } from "./flags-section";
 import { VoiceAnswer } from "./voice-answer";
+import {
+  MarketDataSection,
+  type MarketDataState,
+} from "./market-data-section";
 
 type AccessLinkRow = Diagnostic["accessLinks"][number];
 
@@ -198,6 +202,7 @@ export function DiagnosticDetail({
   diagnostic,
   calculations,
   flags,
+  marketData = null,
   breadcrumb = { href: "/diagnostics", label: "Diagnósticos" },
   header,
   renderAnswer,
@@ -208,6 +213,8 @@ export function DiagnosticDetail({
   /** Nulo si el diagnóstico todavía no se envió. */
   calculations: CalculationData | null;
   flags: FlagsData | null;
+  /** Datos de mercado de contraste (PF-114); nulo sin enviar. */
+  marketData?: MarketDataState | null;
   breadcrumb?: { href: string; label: string };
   header?: ReactNode;
   renderAnswer?: (question: DiagnosticQuestion) => ReactNode;
@@ -377,6 +384,8 @@ export function DiagnosticDetail({
       </Card>
 
       {children}
+
+      <MarketDataSection diagnosticId={diagnostic.id} state={marketData} />
 
       <Card title="Enlaces externos" size="small">
         {diagnostic.externalLinks.length === 0 ? (

@@ -371,6 +371,7 @@ export function ReviewScreen({
         diagnostic={detail.diagnostic}
         calculations={detail.calculations}
         flags={detail.flags}
+        marketData={detail.marketData}
         breadcrumb={{ href: "/reviews", label: "Bandeja de revisión" }}
         header={header}
         renderAnswer={renderAnswer}

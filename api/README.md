@@ -497,8 +497,10 @@ En QA y PROD la API no se conecta como dueña del esquema:
   informativas por familia, con `isSample` y el prefijo `[Prueba]`), más las
   puntuables de `prisma/sample-scoring-bank.ts`: los bancos experimentales de
   la transferencia técnica (código = id del banco en minúsculas), con cinco
-  niveles genéricos de 1 a 5 puntos y evidencia E3. Una versión de prueba sin
-  puntaje (anterior a PF-98) queda, y se publica otra encima. Lo carga `pnpm prisma db
+  niveles genéricos de 1 a 5 puntos y evidencia E3. En Proyecto, `revenue_plan`
+  acepta voz, para probar la grabación y la transcripción en QA (PF-120). Una
+  versión de prueba que no está al día (sin puntaje, PF-98, o sin la pregunta con
+  voz) queda, y se publica otra encima: QA la recibe al siguiente despliegue. Lo carga `pnpm prisma db
   seed` solo con `APP_ENV` en `development` o `qa` (o sin `APP_ENV` y con
   `NODE_ENV=development`); es idempotente. Para reemplazarlo, se publica el
   cuestionario oficial como una versión nueva.

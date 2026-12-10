@@ -804,6 +804,10 @@ describe('Versiones del cuestionario (e2e, base propia)', () => {
         'EVENT',
         'PROJECT',
       ]);
+      const project = samples.find((s) => s.family === 'PROJECT');
+      expect(
+        project?.questions.filter((q) => q.allowsVoice).map((q) => q.code),
+      ).toEqual(['revenue_plan']);
       for (const sample of samples) {
         expect(sample.status).toBe('PUBLISHED');
         expect(

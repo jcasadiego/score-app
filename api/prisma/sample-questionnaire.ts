@@ -19,6 +19,8 @@ export interface SampleQuestion {
   helpText: string;
   required: boolean;
   maxLength?: number;
+  /** Se puede responder con voz (P3): solo en texto libre. */
+  allowsVoice?: boolean;
   /** `[value, texto]`, en orden. */
   options?: [string, string][];
 }
@@ -116,9 +118,11 @@ export const SAMPLE_QUESTIONNAIRE: Record<SampleFamily, SampleQuestion[]> = {
       text: '¿Cómo esperas recuperar la inversión?',
       type: 'FREE_TEXT',
       helpText:
-        'Ejemplo: "60 % en taquilla de la gira, 30 % en streaming y 10 % en merch".',
+        'Ejemplo: "60 % en taquilla de la gira, 30 % en streaming y 10 % en merch". Puedes responder por escrito o con voz.',
       required: true,
       maxLength: 1000,
+      // Para probar la voz y la transcripción en QA (PF-120).
+      allowsVoice: true,
     },
   ],
   B2B: [
@@ -358,9 +362,10 @@ export function sampleDataAllowed(env: NodeJS.ProcessEnv): boolean {
  * Carga una versión publicada de prueba por familia: las preguntas
  * informativas de `SAMPLE_QUESTIONNAIRE` y, después, las puntuables de
  * `SAMPLE_SCORED_QUESTIONS` (PF-98). Idempotente: una familia que ya tiene una
- * versión de prueba con puntaje no se toca, ni tampoco una con un borrador
- * abierto (solo puede haber uno). Una versión de prueba anterior a PF-98 (sin
- * puntaje) queda y se publica otra encima.
+ * versión de prueba al día no se toca, ni tampoco una con un borrador abierto
+ * (solo puede haber uno). Al día = con puntaje (PF-98) y, si la familia tiene
+ * una pregunta con voz, con ella (PF-120). Una versión de prueba anterior queda
+ * (es inmutable) y se publica otra encima.
  */
 /**
  * El seed hace decenas de consultas por familia dentro de una transacción. El
@@ -379,12 +384,18 @@ export async function seedSampleQuestionnaire(
     SampleQuestion[],
   ][]) {
     const scored = SAMPLE_SCORED_QUESTIONS[family];
+    const withVoice = questions.some((question) => question.allowsVoice);
     const [sample, draft] = await Promise.all([
       prisma.questionnaireVersion.findFirst({
         where: {
           family,
           isSample: true,
-          questions: { some: { dimension: { not: null } } },
+          AND: [
+            { questions: { some: { dimension: { not: null } } } },
+            ...(withVoice
+              ? [{ questions: { some: { allowsVoice: true } } }]
+              : []),
+          ],
         },
         select: { versionNumber: true },
       }),
@@ -427,6 +438,7 @@ export async function seedSampleQuestionnaire(
               helpText: question.helpText,
               required: question.required,
               maxLength: question.maxLength ?? null,
+              allowsVoice: question.allowsVoice ?? false,
               position,
               options: {
                 create: (question.options ?? []).map(([value, text], i) => ({

@@ -50,6 +50,21 @@ function pickMimeType(): string | undefined {
   return undefined;
 }
 
+type AudioSessionType = "auto" | "playback" | "play-and-record";
+
+/**
+ * Safari en iPhone deja el audio en modo llamada después de usar el micrófono:
+ * la grabación avanza pero sale por el auricular o no suena. Se declara el
+ * modo mientras se graba y se vuelve a reproducción al terminar. Los demás
+ * navegadores no tienen `navigator.audioSession` y no hacen nada.
+ */
+function setAudioSession(type: AudioSessionType) {
+  const session = (
+    navigator as Navigator & { audioSession?: { type: AudioSessionType } }
+  ).audioSession;
+  if (session) session.type = type;
+}
+
 /**
  * Responder por voz una pregunta (PF-87): grabar, detener, escuchar, volver a
  * grabar y borrar. La voz nunca es obligatoria. El audio solo vive en memoria
@@ -102,6 +117,7 @@ export function VoiceRecorder({
       }
       streamRef.current?.getTracks().forEach((track) => track.stop());
       if (takeUrlRef.current) URL.revokeObjectURL(takeUrlRef.current);
+      setAudioSession("auto");
     };
   }, []);
 
@@ -162,10 +178,12 @@ export function VoiceRecorder({
     }
     setPhase({ name: "starting" });
     let stream: MediaStream;
+    setAudioSession("play-and-record");
     try {
       // El permiso se pide recién aquí, al tocar "Grabar".
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (cause) {
+      setAudioSession("playback");
       setPhase({ name: "idle" });
       setError(
         cause instanceof DOMException && cause.name === "NotAllowedError"
@@ -186,6 +204,8 @@ export function VoiceRecorder({
       if (timerRef.current) clearInterval(timerRef.current);
       stream.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
+      // Ya sin micrófono: que "Escuchar" suene por el altavoz.
+      if (!unmountedRef.current) setAudioSession("playback");
       const durationMs = Math.min(Date.now() - startedAt, MAX_RECORDING_MS);
       const blob = new Blob(chunks, {
         type: recorder.mimeType || mimeType || "audio/webm",

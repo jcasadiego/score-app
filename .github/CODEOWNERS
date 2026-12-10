@@ -7,3 +7,6 @@
 /.github/scripts/ @jcasadiego
 /.github/CODEOWNERS @jcasadiego
 /render.yaml @jcasadiego
+# Corren con la credencial del dueño del esquema.
+/api/scripts/migrate-prod.sh @jcasadiego
+/api/scripts/start-qa.sh @jcasadiego

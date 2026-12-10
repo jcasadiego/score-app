@@ -1,0 +1,107 @@
+name: Despliegue a PROD
+
+# Despliega a PROD (Render, workspace Hobby propio, PF-74) lo que se fusiona en
+# `main`, tras la aprobación del ambiente `production` (PF-75;
+# docs/infra/despliegue-prod.md y docs/infra/investigacion-despliegue.md,
+# secciones 3, 4 y 11).
+#
+# Todo va en un solo job para pedir una sola aprobación: anotar el punto de
+# restauración → migrar con el cron job de migraciones → desplegar la API →
+# panel → diagnóstico. Si la migración falla, no se despliega nada.
+#
+# Siempre migra y despliega las tres piezas (a diferencia de QA): si un release
+# se cancela o falla, el siguiente no puede dejar una pieza atrás ni desplegar
+# el panel sin la API de la que depende. Los releases a `main` son pocos y
+# deliberados, y `prisma migrate deploy` sin migraciones nuevas no hace nada.
+#
+# Nunca corre en PR: los secretos son del ambiente `production`, que solo los
+# entrega a `main`. Nunca usar `pull_request_target` aquí. A mano
+# (workflow_dispatch, desde `main`): reintenta un release fallido.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dos despliegues ni dos migraciones a la vez, sin cancelar el que está
+# en curso (una migración a medias es peor que esperar). Si GitHub cancela una
+# corrida en espera, la siguiente despliega todo igual.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Revisor requerido y solo la rama `main` (configurado en GitHub).
+    environment:
+      name: production
+      url: ${{ vars.PANEL_URL }}
+    timeout-minutes: 90
+    env:
+      API_URL: ${{ vars.API_URL }}
+      PANEL_URL: ${{ vars.PANEL_URL }}
+      DIAGNOSTICO_URL: ${{ vars.DIAGNOSTICO_URL }}
+    steps:
+      # Segunda barrera, por si el ambiente quedara mal configurado.
+      - name: Solo desde main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::PROD solo se despliega desde main (es $GITHUB_REF)."
+          exit 1
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Con PITR, el respaldo previo es la hora exacta antes de migrar
+      # (sección 4.2). Se anota después de la aprobación.
+      - name: Punto de restauración
+        run: |
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          {
+            echo "### Punto de restauración (PITR)"
+            echo ""
+            echo "Antes de migrar: \`$now\` (UTC) · commit \`$GITHUB_SHA\`."
+            echo "Si hay que restaurar, usar esta hora (docs/infra/despliegue-prod.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Punto de restauración: $now (UTC)."
+
+      - name: Migrar la base (cron job de migraciones)
+        run: .github/scripts/render-migrate.sh
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          MIGRATIONS_SERVICE_ID: ${{ vars.RENDER_MIGRATIONS_SERVICE_ID }}
+
+      # La API va primero: el panel y el diagnóstico nuevos pueden depender de
+      # ella (patrón expand/contract).
+      - name: Desplegar la API
+        run: .github/scripts/render-deploy.sh score-api
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+      # La versión anterior también responde 200: se espera a ver el commit.
+      - name: Esperar la API
+        run: .github/scripts/wait-for.sh "$API_URL/health" ".status == \"ok\" and .commit == \"$GITHUB_SHA\""
+
+      - name: Desplegar el panel
+        run: .github/scripts/render-deploy.sh score-panel
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_PANEL }}
+      # El build lleva el SHA como id (next.config.ts): este archivo solo existe
+      # en la versión nueva.
+      - name: Esperar el panel
+        run: |
+          .github/scripts/wait-for.sh "$PANEL_URL/_next/static/$GITHUB_SHA/_ssgManifest.js"
+          TIMEOUT_SECONDS=180 .github/scripts/wait-for.sh "$PANEL_URL/login"
+
+      - name: Desplegar el diagnóstico
+        run: .github/scripts/render-deploy.sh score-diagnostico
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_DIAGNOSTICO }}
+      - name: Esperar el diagnóstico
+        run: |
+          .github/scripts/wait-for.sh "$DIAGNOSTICO_URL/_next/static/$GITHUB_SHA/_ssgManifest.js"
+          TIMEOUT_SECONDS=180 .github/scripts/wait-for.sh "$DIAGNOSTICO_URL/"

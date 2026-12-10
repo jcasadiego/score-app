@@ -362,7 +362,8 @@ QA ya está implementado (PF-71): `.github/workflows/deploy-qa.yml` y el check
 de migraciones destructivas en `api-ci.yml`. Cómo confirma que la versión
 nueva está arriba: la API devuelve el commit en `/health` y el panel y el
 diagnóstico usan el SHA como id del build de Next.js, todo a partir de
-`RENDER_GIT_COMMIT`. PROD sigue en diseño (PF-75).
+`RENDER_GIT_COMMIT`. PROD: `.github/workflows/deploy-prod.yml` (PF-75), con
+la configuración y la operación en `despliegue-prod.md`.
 
 Principio: **GitHub Actions decide cuándo se despliega; Render ejecuta la
 migración y el despliegue.** El despliegue automático de Render queda apagado.

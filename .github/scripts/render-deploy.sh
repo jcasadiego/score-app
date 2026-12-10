@@ -24,7 +24,7 @@ code=$(printf 'url = "%s%sref=%s"\n' "$DEPLOY_HOOK" "$separator" "$GITHUB_SHA" |
     --max-time 30 --retry 2 --retry-delay 5) || true
 
 if [[ ! "$code" =~ ^2[0-9][0-9]$ ]]; then
-  echo "::error::El deploy hook de $service respondió HTTP ${code:-sin respuesta}. Si se regeneró en Render, actualizar el secreto del ambiente qa."
+  echo "::error::El deploy hook de $service respondió HTTP ${code:-sin respuesta}. Si se regeneró en Render, actualizar el secreto del ambiente de GitHub (qa o production)."
   exit 1
 fi
 echo "Despliegue de $service pedido a Render (HTTP $code), commit $GITHUB_SHA."

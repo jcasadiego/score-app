@@ -172,7 +172,7 @@ matriz. Un rol nuevo o un permiso por caso se confirma antes con José.
 | Leads: ver (el estado lo cambia SCORE; el seguimiento comercial vive en el CRM) | ✅ | ✅ |
 | CRM: ver la sincronización de un lead y reintentar un envío fallido | ✅ | ✅ |
 | Cuestionario: ver | ✅ | ✅ |
-| Cuestionario: crear, editar, publicar | — | ✅ |
+| Cuestionario: crear, editar, eliminar un borrador, publicar | — | ✅ |
 | Pesos del motor: ver versiones e historial | ✅ | ✅ |
 | Pesos del motor: crear borrador, editar, descartar, activar | — | ✅ |
 | Diagnósticos: ver y reenviar el enlace al cliente | ✅ | ✅ |

@@ -872,7 +872,9 @@ model AiCallLog {
   promptId         String        @map("prompt_id") @db.VarChar(64)
   promptVersion    String        @map("prompt_version") @db.VarChar(16)
   outcome          AiCallOutcome
-  /// Motivo de un fallo (`timeout`, `rate_limited`, `invalid_output`...).
+  /// Motivo de un fallo (`timeout`, `rate_limited`, `invalid_output`,
+  /// `call_limit`...). Con uso `transcription`, un `TranscriptionErrorCode`
+  /// (`TIMEOUT`, `INVALID_AUDIO`...).
   failureReason    String?       @map("failure_reason") @db.VarChar(32)
   inputTokens      Int?          @map("input_tokens")
   outputTokens     Int?          @map("output_tokens")

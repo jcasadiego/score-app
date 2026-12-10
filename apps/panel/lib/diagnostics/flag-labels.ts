@@ -55,6 +55,7 @@ export const ANALYSIS_FAILURE_LABELS: Record<string, string> = {
   provider_error: "el proveedor de IA devolvió un error",
   refused: "la IA no quiso analizar las respuestas",
   invalid_output: "la respuesta de la IA no tenía el formato esperado",
+  call_limit: "se llegó al tope de llamadas por hora a la IA",
   invalid_question: "la IA citó una pregunta que no es de este cuestionario",
 };
 

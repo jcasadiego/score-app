@@ -10,9 +10,12 @@ Claude crean cuentas, servicios, keys ni secretos.
 - **Región:** la base va en Virginia y no se cambia después. Confirmar antes
   PF-49 (privacidad) y PF-62 (transferencias) con Music Finance Pro.
 - **Acuerdos:** somos encargado del tratamiento de Music Finance Pro (PF-63).
-  DPA de Render, Resend y Cloudflare firmados, o excepción anotada.
-- **Keys del cliente:** `ANTHROPIC_API_KEY` (o la IA desactivada con decisión
-  escrita), token de Funnel Up y, cuando se active la voz, la key de OpenAI.
+  DPA de Render, Resend y Cloudflare firmados, o excepción anotada. Cada
+  proveedor que reciba datos en PROD (IA, transcripción, CRM) se activa solo
+  con su DPA y su estado al día en `docs/compliance/data-inventory.md`.
+- **Keys del cliente:** las de la IA y la transcripción según la decisión de
+  PF-116 (API de Gemini o Vertex AI; Anthropic u OpenAI si se eligen), o la IA
+  desactivada con decisión escrita, y el token de Funnel Up.
 
 ## 2. Render (PF-74)
 
@@ -35,7 +38,8 @@ decide el workflow).
 copiados de QA. En la API: `NODE_ENV=production`, `APP_ENV=production`,
 `SCORING_ENGINE_DRIVER=disabled` hasta PF-26, Swagger apagado, `CORS_ORIGINS`
 solo con orígenes `https` exactos y `DATABASE_URL` con el rol de la API
-(`sslmode=require`). **La API no lleva `MIGRATION_DATABASE_URL`.**
+(`sslmode=require`). **A la API no se le carga `MIGRATION_DATABASE_URL`**
+(configuración manual: la API no lo comprueba al arrancar).
 `MFA_ENCRYPTION_KEY` se respalda fuera de Render, donde acuerde José.
 
 **Cron job de migraciones:** solo `NODE_ENV=production`, `APP_ENV=production`,
@@ -62,12 +66,13 @@ Ninguna credencial de la base va a GitHub.
 
 ## 4. Cómo despliega `deploy-prod.yml`
 
-En cada `push` a `main` (o a mano desde `main`), con las piezas que cambiaron:
+En cada `push` a `main` (o a mano desde `main`), siempre las tres piezas: si
+un release se cancela o falla, el siguiente no deja ninguna atrás.
 
 1. Espera la aprobación del ambiente `production`. Un solo job: una sola
    aprobación.
 2. Anota en el resumen la hora UTC previa a migrar (punto de restauración).
-3. Si cambió la API: despliega el commit en el cron job, espera a que quede
+3. Despliega el commit en el cron job, espera a que quede
    vivo y lanza un job puntual con `api/scripts/migrate-prod.sh`
    (`prisma migrate deploy` y permisos del rol de la API). Si falla o no
    termina a tiempo, **el workflow se detiene y no despliega nada**.

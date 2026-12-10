@@ -128,14 +128,26 @@ export function getVersion(
   return callApi(token, base(versionId), MESSAGES);
 }
 
+/** Con `sourceVersionId`, clona esa versión publicada (PF-121). */
 export function createDraft(
   token: string,
   family: DiagnosticFamily,
+  sourceVersionId?: string,
 ): Promise<QuestionnaireVersionDetail> {
   return callApi(token, "/questionnaire-versions", MESSAGES, {
     method: "POST",
-    body: JSON.stringify({ family }),
+    body: JSON.stringify({ family, sourceVersionId }),
   });
+}
+
+/** Descarta un borrador con sus preguntas (PF-121). */
+export function deleteDraft(token: string, versionId: string): Promise<void> {
+  return callApi(
+    token,
+    base(versionId),
+    { notFound: "Ese borrador ya no existe. Recarga la página." },
+    { method: "DELETE" },
+  );
 }
 
 export function addQuestion(

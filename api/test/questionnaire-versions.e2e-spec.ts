@@ -818,4 +818,122 @@ describe('Versiones del cuestionario (e2e, base propia)', () => {
       expect(draft.questions).toEqual([]);
     });
   });
+
+  describe('clonar y descartar borradores (PF-121)', () => {
+    async function catalogSample() {
+      return prisma.questionnaireVersion.findFirstOrThrow({
+        where: { family: 'CATALOG', isSample: true, status: 'PUBLISHED' },
+        include: { _count: { select: { questions: true } } },
+      });
+    }
+
+    it('descarta un borrador con sus preguntas y queda en la bitácora', async () => {
+      const draft = await prisma.questionnaireVersion.findFirstOrThrow({
+        where: { family: 'CATALOG', status: 'DRAFT' },
+      });
+      await addQuestion(draft.id, choiceQuestion('to_discard'));
+
+      await server()
+        .delete(`${VERSIONS}/${draft.id}`)
+        .set(as(reviewer))
+        .expect(403);
+      await server()
+        .delete(`${VERSIONS}/${draft.id}`)
+        .set(as(approver))
+        .expect(204);
+
+      expect(
+        await prisma.questionnaireVersion.findUnique({
+          where: { id: draft.id },
+        }),
+      ).toBeNull();
+      expect(
+        await prisma.question.count({
+          where: { questionnaireVersionId: draft.id },
+        }),
+      ).toBe(0);
+      const log = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'QUESTIONNAIRE_DRAFT_DELETED', entityId: draft.id },
+      });
+      expect(log.actorId).toBe(approver.id);
+      expect(log.data).toMatchObject({
+        family: 'CATALOG',
+        versionNumber: draft.versionNumber,
+        questionCount: 1,
+      });
+
+      await server()
+        .delete(`${VERSIONS}/${draft.id}`)
+        .set(as(approver))
+        .expect(404);
+    });
+
+    it('una versión publicada no se descarta', async () => {
+      const sample = await catalogSample();
+      const { body } = await server()
+        .delete(`${VERSIONS}/${sample.id}`)
+        .set(as(approver))
+        .expect(409);
+      expect(body.code).toBe('QUESTIONNAIRE_VERSION_PUBLISHED');
+    });
+
+    it('rechaza clonar una versión de otra familia o inexistente', async () => {
+      const project = await prisma.questionnaireVersion.findFirstOrThrow({
+        where: { family: 'PROJECT', status: 'PUBLISHED' },
+      });
+      const { body } = await server()
+        .post(VERSIONS)
+        .set(as(approver))
+        .send({ family: 'CATALOG', sourceVersionId: project.id })
+        .expect(400);
+      expect(body.errors).toEqual([
+        expect.objectContaining({ field: 'sourceVersionId' }),
+      ]);
+      await server()
+        .post(VERSIONS)
+        .set(as(approver))
+        .send({ family: 'CATALOG', sourceVersionId: 'missing' })
+        .expect(404);
+    });
+
+    it('clona la versión de prueba con su puntaje, y el borrador queda de prueba', async () => {
+      const sample = await catalogSample();
+      const { body: draft } = await server()
+        .post(VERSIONS)
+        .set(as(approver))
+        .send({ family: 'CATALOG', sourceVersionId: sample.id })
+        .expect(201);
+      expect(draft).toMatchObject({ status: 'DRAFT', isSample: true });
+      expect(draft.questions).toHaveLength(sample._count.questions);
+
+      const { body: original } = await server()
+        .get(`${VERSIONS}/${sample.id}`)
+        .set(as(approver))
+        .expect(200);
+      // Mismo contenido, con ids nuevos.
+      const strip = (questions: object[]) =>
+        JSON.parse(
+          JSON.stringify(questions, (key, value: unknown) =>
+            key === 'id' ? undefined : value,
+          ),
+        ) as unknown;
+      expect(draft.questions[0].id).not.toBe(original.questions[0].id);
+      expect(strip(draft.questions)).toEqual(strip(original.questions));
+
+      // La bitácora de la ruta se escribe sin esperar la respuesta.
+      const log = await vi.waitFor(() =>
+        prisma.auditLog.findFirstOrThrow({
+          where: { action: 'QUESTIONNAIRE_DRAFT_CREATED', entityId: draft.id },
+        }),
+      );
+      expect(log.data).toEqual({
+        body: { family: 'CATALOG', sourceVersionId: sample.id },
+      });
+
+      await server()
+        .delete(`${VERSIONS}/${draft.id}`)
+        .set(as(approver))
+        .expect(204);
+    });
+  });
 });

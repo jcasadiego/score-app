@@ -15,7 +15,7 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import type {
   QuestionnaireQuestion,
   QuestionnaireVersionDetail,
@@ -30,6 +30,7 @@ import {
 import { LocalDate } from "@/components/local-date";
 import {
   createDraftAction,
+  deleteDraftAction,
   deleteQuestionAction,
   publishVersionAction,
   reorderQuestionsAction,
@@ -105,17 +106,32 @@ export function QuestionnaireScreen({
   }
 
   function createDraft() {
-    const source =
-      published && !published.isSample
-        ? `Copia las ${published.questions.length} preguntas de la versión ${published.versionNumber} publicada.`
-        : "Empieza vacío: no hay una versión oficial publicada para copiar.";
+    // Clona la versión publicada que se ve, aunque sea de prueba (PF-121).
+    const source = published
+      ? `Copia las ${published.questions.length} preguntas de la versión ${published.versionNumber} publicada${published.isSample ? ", de prueba: el borrador también queda de prueba" : ""}.`
+      : "Empieza vacío: todavía no hay una versión publicada para copiar.";
     modal.confirm({
       title: `¿Crear un borrador de ${FAMILY_LABELS[family]}?`,
       content: `${source} Lo publicado no cambia hasta que publiques el borrador.`,
       okText: "Crear borrador",
       cancelText: "Cancelar",
       onOk: () =>
-        run(() => createDraftAction(family), "Borrador creado."),
+        run(
+          () => createDraftAction(family, published?.id ?? null),
+          "Borrador creado.",
+        ),
+    });
+  }
+
+  function discardDraft(target: QuestionnaireVersionDetail) {
+    modal.confirm({
+      title: `¿Eliminar el borrador de ${FAMILY_LABELS[family]}?`,
+      content: `Se borran la versión ${target.versionNumber} y sus ${target.questions.length} preguntas. No se puede deshacer; lo publicado no cambia.`,
+      okText: "Eliminar borrador",
+      okButtonProps: { danger: true },
+      cancelText: "Cancelar",
+      onOk: () =>
+        run(() => deleteDraftAction(target.id), "Borrador eliminado."),
     });
   }
 
@@ -246,6 +262,14 @@ export function QuestionnaireScreen({
                   Agregar pregunta
                 </Button>
                 <Button
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() => discardDraft(version)}
+                  disabled={pending}
+                >
+                  Eliminar borrador
+                </Button>
+                <Button
                   type="primary"
                   onClick={() => publish(version)}
                   loading={pending}
@@ -268,7 +292,7 @@ export function QuestionnaireScreen({
               "Borrador en preparación. Solo el Aprobador puede editarlo y publicarlo."
             )}
             {version.isSample &&
-              " Esta versión es de prueba: un borrador nuevo no copia sus preguntas."}
+              " Esta versión es de prueba: un borrador que la clone también queda de prueba."}
           </Typography.Paragraph>
 
           {version.questions.length === 0 ? (

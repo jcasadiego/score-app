@@ -296,13 +296,15 @@ export class QuestionnaireVersionsService {
   }
 
   /**
-   * Borrador nuevo con las preguntas de la última versión publicada de la
-   * familia. Las versiones de prueba no se copian: el cuestionario oficial
-   * empieza vacío en vez de heredar contenido de prueba.
+   * Borrador nuevo. Con `sourceVersionId`, clona esa versión publicada de la
+   * familia, aunque sea de prueba (el borrador hereda la marca). Sin ella,
+   * copia la última versión oficial publicada: las de prueba no se copian solas,
+   * así el cuestionario oficial no hereda contenido de prueba sin pedirlo.
    */
   async createDraft(
     family: DiagnosticFamily,
     requesterId: string,
+    sourceVersionId?: string,
   ): Promise<QuestionnaireVersionDetail> {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -318,20 +320,31 @@ export class QuestionnaireVersionsService {
             _max: { versionNumber: true },
           }),
           tx.questionnaireVersion.findFirst({
-            where: {
-              family,
-              status: QuestionnaireVersionStatus.PUBLISHED,
-              isSample: false,
-            },
+            where: sourceVersionId
+              ? { id: sourceVersionId }
+              : {
+                  family,
+                  status: QuestionnaireVersionStatus.PUBLISHED,
+                  isSample: false,
+                },
             orderBy: { versionNumber: 'desc' },
-            select: { questions: { select: QUESTION_EDITOR_SELECT } },
+            select: {
+              family: true,
+              status: true,
+              isSample: true,
+              questions: { select: QUESTION_EDITOR_SELECT },
+            },
           }),
         ]);
+        if (sourceVersionId) {
+          this.assertCloneSource(sourceVersionId, family, source);
+        }
 
         const created = await tx.questionnaireVersion.create({
           data: {
             family,
             versionNumber: (last._max.versionNumber ?? 0) + 1,
+            isSample: sourceVersionId ? source!.isSample : false,
             createdById: requesterId,
           },
           select: { id: true },
@@ -353,6 +366,45 @@ export class QuestionnaireVersionsService {
       if (isUniqueViolation(error)) throw this.draftExists(family);
       throw error;
     }
+  }
+
+  /**
+   * Descarta un borrador con sus preguntas. Una versión publicada no se borra
+   * nunca (409; el trigger de la base también lo impide), ni tampoco puede
+   * tenerla un diagnóstico, que solo apunta a versiones publicadas.
+   */
+  async deleteDraft(versionId: string, requesterId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockDraft(tx, versionId);
+      const version = await tx.questionnaireVersion.findUniqueOrThrow({
+        where: { id: versionId },
+        select: {
+          family: true,
+          versionNumber: true,
+          _count: { select: { questions: true } },
+        },
+      });
+      // Opciones, ejes y puntos caen en cascada con cada pregunta.
+      await tx.question.deleteMany({
+        where: { questionnaireVersionId: versionId },
+      });
+      await tx.questionnaireVersion.delete({ where: { id: versionId } });
+      await this.audit.record(
+        {
+          actorType: AuditActorType.PANEL_USER,
+          actorId: requesterId,
+          action: 'QUESTIONNAIRE_DRAFT_DELETED',
+          entity: 'QuestionnaireVersion',
+          entityId: versionId,
+          data: {
+            family: version.family,
+            versionNumber: version.versionNumber,
+            questionCount: version._count.questions,
+          },
+        },
+        tx,
+      );
+    });
   }
 
   async addQuestion(
@@ -713,6 +765,28 @@ export class QuestionnaireVersionsService {
       );
     }
     return question;
+  }
+
+  /** Solo se clona una versión publicada de la misma familia. */
+  private assertCloneSource(
+    sourceVersionId: string,
+    family: DiagnosticFamily,
+    source: { family: DiagnosticFamily; status: string } | null,
+  ): void {
+    if (!source) throw this.versionNotFound(sourceVersionId);
+    const message =
+      source.family !== family
+        ? `La versión a clonar es de otra familia (${source.family}).`
+        : source.status !== QuestionnaireVersionStatus.PUBLISHED
+          ? 'Solo se puede clonar una versión publicada.'
+          : null;
+    if (message) {
+      throw new BadRequestException({
+        message,
+        code: VALIDATION_FAILED_CODE,
+        errors: [{ field: 'sourceVersionId', message }],
+      });
+    }
   }
 
   private assertValidQuestion(dto: QuestionDto): void {

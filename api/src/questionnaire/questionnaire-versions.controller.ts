@@ -47,25 +47,41 @@ export class QuestionnaireVersionsController {
     return this.versions.list(query);
   }
 
-  /** Borrador nuevo, con las preguntas de la última versión publicada. */
+  /**
+   * Borrador nuevo: clona `sourceVersionId` o, sin ella, la última versión
+   * oficial publicada.
+   */
   @Post()
   @Roles(UserRole.ADMIN)
   @AuditRoute({
     action: 'QUESTIONNAIRE_DRAFT_CREATED',
     entity: 'QuestionnaireVersion',
-    fields: ['family'],
+    fields: ['family', 'sourceVersionId'],
   })
   create(
     @Body() dto: CreateQuestionnaireVersionDto,
     @Req() req: RequestWithUser,
   ) {
-    return this.versions.createDraft(dto.family, req.user.id);
+    return this.versions.createDraft(
+      dto.family,
+      req.user.id,
+      dto.sourceVersionId,
+    );
   }
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.REVIEWER)
   findOne(@Param('id') id: string) {
     return this.versions.findOne(id);
+  }
+
+  /** Descarta un borrador con sus preguntas; una versión publicada, nunca. */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles(UserRole.ADMIN)
+  @AuditRoute({ byService: true })
+  remove(@Param('id') id: string, @Req() req: RequestWithUser) {
+    return this.versions.deleteDraft(id, req.user.id);
   }
 
   @Post(':id/questions')

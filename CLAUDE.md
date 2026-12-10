@@ -98,6 +98,9 @@ Flujo del día a día:
    GitHub, y espera a ver el commit nuevo en el aire. Para redesplegar todo,
    correrlo a mano desde `develop`. `CODEOWNERS` cubre `.github/` y
    `render.yaml`.
+8. Al fusionar en `main`, `deploy-prod.yml` espera la aprobación del ambiente
+   `production`, migra con el cron job de migraciones y despliega las piezas
+   que cambiaron (`docs/infra/despliegue-prod.md`).
 
 ## 5.1. Revisión de seguridad
 

@@ -238,9 +238,9 @@ Definido en `../../render.yaml`. Node 22, desde `apps/panel/`:
     se ve el borrador y la última versión publicada (`&view=published`),
     con las preguntas en orden. Lo publicado es de solo lectura.
   - Revisor y Aprobador lo ven. Solo el Aprobador ve los botones para crear
-    el borrador (copia la última versión publicada que no sea de prueba),
-    agregar, editar, quitar y reordenar preguntas, y publicar. Igual quien
-    decide es la api.
+    el borrador (clona la versión publicada que se ve, aunque sea de prueba,
+    PF-121), eliminarlo, agregar, editar, quitar y reordenar preguntas, y
+    publicar. Igual quien decide es la api.
   - Una pregunta se edita completa en un modal
     (`components/questionnaire/question-modal.tsx`), con sus opciones
     dentro: agregar, quitar y reordenar. Se propone el `code`/`value` a

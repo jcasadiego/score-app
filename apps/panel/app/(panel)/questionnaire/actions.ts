@@ -8,6 +8,7 @@ import { ApiError, type ApiFieldError } from "@/lib/api/errors";
 import {
   addQuestion,
   createDraft,
+  deleteDraft,
   deleteQuestion,
   publishVersion,
   reorderQuestions,
@@ -150,18 +151,40 @@ async function failure(
   return { ok: false, error: fallback };
 }
 
-/** Solo Aprobador (lo valida la API). Copia la última versión publicada. */
+/**
+ * Solo Aprobador (lo valida la API). Con `sourceVersionId`, clona esa versión
+ * publicada; sin ella, copia la última versión oficial publicada.
+ */
 export async function createDraftAction(
   family: string,
+  sourceVersionId: string | null,
 ): Promise<QuestionnaireActionResult> {
   try {
     const token = await sessionToken();
     if (!isFamily(family)) throw new ApiError(400, "Esa familia no existe.");
-    await createDraft(token, family);
+    if (sourceVersionId !== null && !isId(sourceVersionId)) {
+      throw new ApiError(400, "Esa versión no es válida.");
+    }
+    await createDraft(token, family, sourceVersionId ?? undefined);
     revalidatePath(PATH);
     return { ok: true };
   } catch (error) {
     return failure(error, "No pudimos crear el borrador. Intenta de nuevo.");
+  }
+}
+
+/** Descarta el borrador con sus preguntas. Solo Aprobador (lo valida la API). */
+export async function deleteDraftAction(
+  versionId: string,
+): Promise<QuestionnaireActionResult> {
+  try {
+    const token = await sessionToken();
+    if (!isId(versionId)) throw new ApiError(400, "Ese borrador no es válido.");
+    await deleteDraft(token, versionId);
+    revalidatePath(PATH);
+    return { ok: true };
+  } catch (error) {
+    return failure(error, "No pudimos eliminar el borrador. Intenta de nuevo.");
   }
 }
 

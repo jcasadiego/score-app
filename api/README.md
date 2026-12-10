@@ -461,7 +461,10 @@ En QA y PROD la API no se conecta como dueña del esquema:
   Aprobador. Crear y editar reciben la pregunta completa con sus opciones, en una
   sola operación. Publicar valida que el borrador esté completo y, si no, responde
   409 con la lista de lo que falta. Un borrador nuevo copia la última versión
-  publicada que no sea de prueba.
+  publicada que no sea de prueba o, con `sourceVersionId`, clona esa versión
+  publicada de la familia aunque sea de prueba (y hereda `isSample`, PF-121).
+  `DELETE /questionnaire-versions/:id` descarta un borrador con sus preguntas;
+  una versión publicada responde 409.
   - **Puntaje (PF-98):** una pregunta de selección puede tener dimensión (sin
     dimensión es informativa) y sumar a Madurez, Potencial o los dos
     (`question_axes`); cada opción, puntos 1–5 por eje (`answer_option_scores`)

@@ -773,9 +773,10 @@ export class QuestionnaireVersionsService {
     family: DiagnosticFamily,
     source: { family: DiagnosticFamily; status: string } | null,
   ): void {
-    if (!source) throw this.versionNotFound(sourceVersionId);
-    const message =
-      source.family !== family
+    // Un campo del cuerpo: si no existe, 400 como los otros casos, no 404.
+    const message = !source
+      ? 'La versión a clonar no existe.'
+      : source.family !== family
         ? `La versión a clonar es de otra familia (${source.family}).`
         : source.status !== QuestionnaireVersionStatus.PUBLISHED
           ? 'Solo se puede clonar una versión publicada.'

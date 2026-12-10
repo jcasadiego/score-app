@@ -353,8 +353,9 @@ model QuestionnaireVersion {
   versionNumber Int                        @map("version_number")
   status        QuestionnaireVersionStatus @default(DRAFT)
   /// Contenido de prueba mientras llega el cuestionario oficial. Nunca existe en
-  /// producción (lo carga `prisma/sample-questionnaire.ts`), y un borrador nuevo
-  /// no copia sus preguntas.
+  /// producción (lo carga `prisma/sample-questionnaire.ts`). Un borrador nuevo
+  /// no copia sus preguntas salvo que la clone con `sourceVersionId` (PF-121), y
+  /// entonces hereda la marca.
   isSample      Boolean                    @default(false) @map("is_sample")
   createdById   String                     @map("created_by_id")
   createdBy     User                       @relation("QuestionnaireVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)

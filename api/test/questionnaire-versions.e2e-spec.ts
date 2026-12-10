@@ -893,7 +893,7 @@ describe('Versiones del cuestionario (e2e, base propia)', () => {
         .post(VERSIONS)
         .set(as(approver))
         .send({ family: 'CATALOG', sourceVersionId: 'missing' })
-        .expect(404);
+        .expect(400);
     });
 
     it('clona la versión de prueba con su puntaje, y el borrador queda de prueba', async () => {

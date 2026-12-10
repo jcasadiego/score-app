@@ -8,11 +8,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../../generated/prisma/client';
 import {
+  AiCallOutcome,
   AudioFormat,
   AuditActorType,
   TranscriptionErrorCode,
   TranscriptionStatus,
 } from '../../generated/prisma/enums';
+import { realCallsInLastHour } from '../ai/call-limit';
 import { AuditService } from '../audit/audit.service';
 import type { ValidatedEnv } from '../config/validate-env';
 import {
@@ -36,6 +38,9 @@ import {
   TranscriptionAdapterError,
   TranscriptionProviderName,
 } from './transcription.port';
+
+/** Uso con el que cada llamada queda en `ai_call_logs` (PF-119). */
+export const TRANSCRIPTION_USE = 'transcription';
 
 /** Intentos antes de dejarla `FAILED` a la espera de un reintento manual. */
 export const MAX_ATTEMPTS = 5;
@@ -118,6 +123,7 @@ export class TranscriptionService implements OnModuleDestroy {
   /** `null` con `disabled`: las pendientes esperan. */
   private readonly adapter: TranscriptionAdapter | null;
   private readonly providerName: TranscriptionProviderName;
+  private readonly maxCallsPerHour: number | undefined;
   private running: Promise<void> | null = null;
   private again = false;
 
@@ -129,6 +135,9 @@ export class TranscriptionService implements OnModuleDestroy {
   ) {
     this.providerName = transcriptionProvider(config);
     this.adapter = createTranscriptionAdapter(this.providerName, config);
+    this.maxCallsPerHour = config.get('TRANSCRIPTION_MAX_CALLS_PER_HOUR', {
+      infer: true,
+    });
   }
 
   /** Qué proveedor está configurado, sin la llave. */
@@ -196,6 +205,14 @@ export class TranscriptionService implements OnModuleDestroy {
     if (!this.adapter) return 0;
     let processed = 0;
     while (processed < BATCH_SIZE) {
+      // Tope por hora (PF-119): se para antes de reservar, así la pendiente
+      // espera a la próxima pasada sin sumar un intento.
+      if (await this.overHourlyLimit(this.adapter)) {
+        this.logger.warn(
+          'Tope de transcripciones por hora alcanzado: las pendientes esperan',
+        );
+        break;
+      }
       const claimed = await this.claimNext();
       if (!claimed) break;
       await this.transcribe(this.adapter, claimed);
@@ -237,17 +254,27 @@ export class TranscriptionService implements OnModuleDestroy {
     adapter: TranscriptionAdapter,
     claimed: ClaimedTranscription,
   ): Promise<void> {
-    let text: string;
+    let audio: Buffer;
     try {
-      const audio = await this.download(claimed.objectKey);
+      audio = await this.download(claimed.objectKey);
+    } catch (error) {
+      await this.fail(adapter, claimed, error);
+      return;
+    }
+
+    let text: string;
+    const started = Date.now();
+    try {
       ({ text } = await adapter.transcribe({
         audio,
         contentType: AUDIO_CONTENT_TYPES[claimed.format],
       }));
     } catch (error) {
+      await this.recordCall(adapter, claimed, started, error);
       await this.fail(adapter, claimed, error);
       return;
     }
+    await this.recordCall(adapter, claimed, started);
 
     const completed = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.answerTranscription.updateMany({
@@ -347,6 +374,52 @@ export class TranscriptionService implements OnModuleDestroy {
       attempts: claimed.attempts,
       recording: { objectKey: claimed.objectKey },
     };
+  }
+
+  /** Si ya se llegó a `TRANSCRIPTION_MAX_CALLS_PER_HOUR` (vacía = sin tope). */
+  private async overHourlyLimit(adapter: TranscriptionAdapter) {
+    if (adapter.simulated || !this.maxCallsPerHour) return false;
+    const calls = await realCallsInLastHour(this.prisma, [TRANSCRIPTION_USE]);
+    return calls >= this.maxCallsPerHour;
+  }
+
+  /**
+   * Cada llamada al proveedor queda en `ai_call_logs` (uso `transcription`),
+   * solo con metadatos, para el tope por hora y el registro de uso. Nunca el
+   * audio ni el texto. Un fallo al registrar no cambia la transcripción.
+   */
+  private async recordCall(
+    adapter: TranscriptionAdapter,
+    claimed: ClaimedTranscription,
+    started: number,
+    error?: unknown,
+  ): Promise<void> {
+    const code = error
+      ? error instanceof TranscriptionAdapterError
+        ? error.code
+        : TranscriptionErrorCode.PROVIDER_ERROR
+      : null;
+    try {
+      await this.prisma.aiCallLog.create({
+        data: {
+          use: TRANSCRIPTION_USE,
+          provider: adapter.name,
+          model: adapter.model,
+          promptId: TRANSCRIPTION_USE,
+          promptVersion: 'v1',
+          outcome: code ? AiCallOutcome.FAILED : AiCallOutcome.SUCCEEDED,
+          failureReason: code,
+          durationMs: Date.now() - started,
+          entity: 'AnswerTranscription',
+          entityId: claimed.id,
+        },
+        select: { id: true },
+      });
+    } catch (logError) {
+      this.logger.error(
+        `No se pudo registrar la llamada de transcripción: ${errorName(logError)}`,
+      );
+    }
   }
 
   private logDiscarded(claimed: ClaimedTranscription) {

@@ -201,6 +201,74 @@ describe('AiService', () => {
     expect(result.callLogId).toBeUndefined();
   });
 
+  describe('tope por hora (PF-119)', () => {
+    let count: ReturnType<typeof vi.fn>;
+    let complete: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      count = vi.fn().mockResolvedValue(0);
+      service = new AiService(
+        { aiCallLog: { create, count } } as unknown as PrismaService,
+        { record: auditRecord } as unknown as AuditService,
+        { get: (key: string) => env[key] } as unknown as ConfigService<
+          never,
+          true
+        >,
+      );
+      env.AI_PROVIDER = 'gemini';
+      env.GEMINI_API_KEY = 'llave-de-prueba';
+      env.AI_MAX_CALLS_PER_HOUR = 5;
+      complete = vi
+        .spyOn(GeminiAiAdapter.prototype, 'complete')
+        .mockResolvedValue({
+          text: '{"answered":1,"summary":"ok"}',
+          servedModel: 'gemini-3.5-flash-lite',
+          inputTokens: 10,
+          outputTokens: 5,
+        });
+    });
+
+    it('al llegar al tope no llama al proveedor, responde call_limit y lo registra sin bitácora', async () => {
+      count.mockResolvedValue(5);
+      const result = await service.run(TASK);
+      expect(result).toEqual({
+        ok: false,
+        reason: 'call_limit',
+        callLogId: 'log-1',
+      });
+      expect(complete).not.toHaveBeenCalled();
+      expect(create.mock.calls[0][0].data).toMatchObject({
+        provider: 'gemini',
+        outcome: 'FAILED',
+        failureReason: 'call_limit',
+        durationMs: 0,
+      });
+      // Nada salió a un tercero.
+      expect(auditRecord).not.toHaveBeenCalled();
+    });
+
+    it('cuenta solo llamadas reales de alertas e informe, sin las frenadas', async () => {
+      count.mockResolvedValue(4);
+      expect((await service.run(TASK)).ok).toBe(true);
+      const { where } = count.mock.calls[0][0];
+      expect(where.use).toEqual({ in: ['flags', 'report'] });
+      expect(where.provider).toEqual({ notIn: ['stub', 'simulated'] });
+      expect(where.OR).toEqual([
+        { failureReason: null },
+        { failureReason: { not: 'call_limit' } },
+      ]);
+    });
+
+    it('sin tope, o con el simulado, ni siquiera cuenta', async () => {
+      delete env.AI_MAX_CALLS_PER_HOUR;
+      await service.run(TASK);
+      env.AI_MAX_CALLS_PER_HOUR = 1;
+      env.AI_PROVIDER = 'stub';
+      expect((await service.run(TASK)).ok).toBe(true);
+      expect(count).not.toHaveBeenCalled();
+    });
+  });
+
   it('si falla solo la bitácora, el id del registro de uso sigue llegando', async () => {
     auditRecord.mockRejectedValue(new Error('bitácora caída'));
     expect((await service.run(TASK)).callLogId).toBe('log-1');

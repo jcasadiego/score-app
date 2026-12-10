@@ -122,6 +122,9 @@ const EnvSchema = z
       .min(1_000)
       .max(600_000)
       .default(60_000),
+    // Tope de llamadas por hora a un proveedor real (PF-119, OWASP LLM10),
+    // contando alertas e informe juntos. Vacía = sin tope.
+    AI_MAX_CALLS_PER_HOUR: optional(z.coerce.number().int().min(1)),
     ANTHROPIC_API_KEY: optional(z.string().min(1)),
     // Llave de la API de Gemini (PF-117), para el proveedor `gemini`.
     GEMINI_API_KEY: optional(z.string().min(1)),
@@ -213,6 +216,9 @@ const EnvSchema = z
     TRANSCRIPTION_SIMULATED_FAILURE: optional(z.enum(TranscriptionErrorCode)),
     // Cada cuánto revisa las pendientes; 0 lo apaga (tests).
     TRANSCRIPTION_INTERVAL_MS: z.coerce.number().int().min(0).default(30_000),
+    // Tope de transcripciones por hora con un proveedor real (PF-119). Al
+    // llegar, las pendientes esperan sin sumar un intento. Vacía = sin tope.
+    TRANSCRIPTION_MAX_CALLS_PER_HOUR: optional(z.coerce.number().int().min(1)),
     OPENAI_API_KEY: optional(z.string().min(1)),
     // Conservación de la voz (PF-90): cada cuánto se borran los audios
     // vencidos y los objetos huérfanos. 6 horas; 0 lo apaga (tests).

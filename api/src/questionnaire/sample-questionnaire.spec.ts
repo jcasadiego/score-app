@@ -37,6 +37,13 @@ describe('cuestionario de prueba', () => {
     ]);
   });
 
+  it('Proyecto tiene una pregunta de texto libre con voz, para probar P3 en QA', () => {
+    const voice = SAMPLE_QUESTIONNAIRE.PROJECT.filter((q) => q.allowsVoice);
+    expect(voice.map((q) => [q.code, q.type])).toEqual([
+      ['revenue_plan', 'FREE_TEXT'],
+    ]);
+  });
+
   it.each(families)(
     '%s: 5-6 preguntas válidas que mezclan los tres tipos',
     (_, questions) => {
